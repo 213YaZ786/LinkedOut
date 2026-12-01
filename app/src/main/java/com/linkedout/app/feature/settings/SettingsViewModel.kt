@@ -2,6 +2,7 @@ package com.linkedout.app.feature.settings
 
 import com.linkedout.app.core.update.UpdateMode
 import android.content.Context
+import com.linkedout.app.R
 import android.net.Uri
 import java.io.ByteArrayOutputStream
 import androidx.lifecycle.ViewModel
@@ -67,7 +68,7 @@ class SettingsViewModel(
                 }.getOrDefault(false)
             }
             _message.value = if (written) {
-                "Exported ${list.size} accounts"
+                context.resources.getQuantityString(R.plurals.exported_accounts, list.size, list.size)
             } else {
                 "Could not write that file"
             }
@@ -107,7 +108,7 @@ class SettingsViewModel(
             } else {
                 val added = accounts.addAll(entries)
                 val already = entries.size - added
-                "Followed $added new accounts" + if (already > 0) ", $already already followed" else ""
+                context.resources.getQuantityString(R.plurals.followed_new_accounts, added, added) + if (already > 0) ", $already already followed" else ""
             }
         }
     }

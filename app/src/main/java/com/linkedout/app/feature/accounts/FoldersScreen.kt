@@ -131,6 +131,7 @@ fun FoldersScreen(
         val count = rows.count { it.folder == name }
         ZoneAlertDialog(
             onDismissRequest = { deleting = null },
+            refuseObscuredTaps = true,
             title = { Text("Delete $name?") },
             text = {
                 Text(

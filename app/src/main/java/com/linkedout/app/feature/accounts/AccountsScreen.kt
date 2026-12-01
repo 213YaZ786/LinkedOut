@@ -1,6 +1,8 @@
 package com.linkedout.app.feature.accounts
 
 import com.linkedout.app.ui.component.GlassSearchField
+import androidx.compose.ui.res.pluralStringResource
+import com.linkedout.app.R
 import com.linkedout.app.core.link.LinkCleaner
 import com.linkedout.app.ui.component.CleanLinkEffect
 import com.linkedout.app.ui.component.rememberHaptics
@@ -317,7 +319,10 @@ fun AccountsScreen(
                                     query = it
                                     notice = null
                                 },
-                                hints = listOf("Search ${rows.size} accounts or open an address", "Search ${rows.size} accounts"),
+                                hints = listOf(
+                                    pluralStringResource(R.plurals.search_accounts_or_address, rows.size, rows.size),
+                                    pluralStringResource(R.plurals.search_accounts, rows.size, rows.size)
+                                ),
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                                 keyboardActions = searchActions
                             )

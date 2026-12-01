@@ -1,3 +1,44 @@
 <resources>
     <string name="app_name">LinkedOut</string>
+    <!-- The word after a count, from the raw count as Bluesky's Metrics plural(). -->
+    <plurals name="profile_followers">
+        <item quantity="one">follower</item>
+        <item quantity="other">followers</item>
+    </plurals>
+    <plurals name="saved_files">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <plurals name="search_accounts">
+        <item quantity="one">Search %d account</item>
+        <item quantity="other">Search %d accounts</item>
+    </plurals>
+    <plurals name="search_accounts_or_address">
+        <item quantity="one">Search %d account or open an address</item>
+        <item quantity="other">Search %d accounts or open an address</item>
+    </plurals>
+    <plurals name="stat_replies">
+        <item quantity="one">%s reply</item>
+        <item quantity="other">%s replies</item>
+    </plurals>
+    <plurals name="stat_reposts">
+        <item quantity="one">%s repost</item>
+        <item quantity="other">%s reposts</item>
+    </plurals>
+    <plurals name="stat_likes">
+        <item quantity="one">%s like</item>
+        <item quantity="other">%s likes</item>
+    </plurals>
+    <plurals name="stat_views">
+        <item quantity="one">%s view</item>
+        <item quantity="other">%s views</item>
+    </plurals>
+    <plurals name="exported_accounts">
+        <item quantity="one">Exported %d account</item>
+        <item quantity="other">Exported %d accounts</item>
+    </plurals>
+    <plurals name="followed_new_accounts">
+        <item quantity="one">Followed %d new account</item>
+        <item quantity="other">Followed %d new accounts</item>
+    </plurals>
 </resources>

@@ -22,6 +22,8 @@ import com.linkedout.app.ui.theme.zone
 import androidx.compose.foundation.layout.PaddingValues
 import com.linkedout.app.navigation.LocalReadableInset
 import com.linkedout.app.ui.component.PostCard
+import androidx.compose.ui.res.pluralStringResource
+import com.linkedout.app.R
 import com.linkedout.app.core.common.present
 import com.linkedout.app.core.common.AppError
 import androidx.compose.material3.TextButton
@@ -44,7 +46,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -521,9 +522,7 @@ private fun PostBody(
             }
 
             post.stats?.takeIf { showCounts }?.let { stats ->
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 StatsLine(stats)
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
 
             val url = postUrl(post)
@@ -547,10 +546,10 @@ private fun PostBody(
 @Composable
 private fun StatsLine(stats: PostStats) {
     val parts = listOfNotNull(
-        stats.replies?.let { "${compactCount(it)} replies" },
-        stats.reposts?.let { "${compactCount(it)} reposts" },
-        stats.likes?.let { "${compactCount(it)} likes" },
-        stats.views?.let { "${compactCount(it)} views" }
+        stats.replies?.let { pluralStringResource(R.plurals.stat_replies, it, compactCount(it)) },
+        stats.reposts?.let { pluralStringResource(R.plurals.stat_reposts, it, compactCount(it)) },
+        stats.likes?.let { pluralStringResource(R.plurals.stat_likes, it, compactCount(it)) },
+        stats.views?.let { pluralStringResource(R.plurals.stat_views, it, compactCount(it)) }
     )
     if (parts.isEmpty()) return
     Text(

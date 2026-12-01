@@ -47,6 +47,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import com.linkedout.app.R
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -196,7 +198,7 @@ fun SavedMediaScreen(
                             }
                         ) { files ->
                             Text(
-                                "$files files",
+                                pluralStringResource(R.plurals.saved_files, files, files),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 textAlign = TextAlign.Center,
@@ -267,7 +269,7 @@ private fun AccountHeader(header: SavedHeader, onDelete: () -> Unit, modifier: M
         Column(Modifier.weight(1f)) {
             Text("@${header.handle}", style = MaterialTheme.typography.titleSmall)
             Text(
-                "${header.files} files" +
+                pluralStringResource(R.plurals.saved_files, header.files, header.files) +
                     if (header.appFiles > 0) ", " + Formatter.formatShortFileSize(context, header.appBytes) + " in the app" else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

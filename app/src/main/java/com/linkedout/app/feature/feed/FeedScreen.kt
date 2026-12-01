@@ -49,6 +49,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import com.linkedout.app.R
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -537,7 +539,7 @@ private fun ProfileHeader(
                         )
                     }
                 }
-                feed?.stats?.followers?.let { ProfileHeaderMetrics(String.format(Locale.getDefault(), "%,d", it)) }
+                feed?.stats?.followers?.let { ProfileHeaderMetrics(it) }
                 // The about text as the bio, four lines at most.
                 feed?.bio?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis) }
                 val place = feed?.location
@@ -600,12 +602,16 @@ private fun ProfileItem(
 // the followers on one line (LinkedIn has no following or posts count on the guest card), a flow so 200 % wraps.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ProfileHeaderMetrics(followers: String) {
+private fun ProfileHeaderMetrics(followers: Long) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        MetricsItem(followers, "followers")
+        // The word from the raw count, as Bluesky's Metrics plural(): one follower, other followers.
+        MetricsItem(
+            String.format(Locale.getDefault(), "%,d", followers),
+            pluralStringResource(R.plurals.profile_followers, followers.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+        )
     }
 }
 

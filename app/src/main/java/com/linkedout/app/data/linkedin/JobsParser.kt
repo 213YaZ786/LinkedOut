@@ -108,7 +108,7 @@ internal object JobsParser {
     // The span was not seen live: LinkedIn's guest page may give only the number ("2,000+"), so a text with no letter
     // is worded here ("2,000+ offers") and a text with words is kept as given.
     fun jobCount(html: String): String? = _text(html, JOB_COUNT, "</span>").takeIf { it.isNotEmpty() }
-        ?.let { text -> if (text.any(Char::isLetter)) text else "$text offers" }
+        ?.let { text -> if (text.any(Char::isLetter)) text else if (text == "1") "1 offer" else "$text offers" }
 
     /**
      * Public detail for one posting, or null if the fragment carries none.
