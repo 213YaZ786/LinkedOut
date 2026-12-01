@@ -542,9 +542,17 @@ private fun PostBody(
     }
 }
 
-/** Every count the source gave, spelled out. Counts it did not give are not guessed. */
+/**
+ * Every count the source gave, spelled out. Counts it did not give are not guessed. One Text per count in a wrapping
+ * row, so a count and its word never part, as Bluesky's post page lays its counts out (a wrapping row, column gap 16,
+ * row gap 8) in FlowRow's spaced arrangement:
+ * https://raw.githubusercontent.com/bluesky-social/social-app/main/src/screens/PostThread/components/ThreadItemAnchor.tsx#ThreadItemAnchor
+ * https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/foundation/foundation-layout/samples/src/main/java/androidx/compose/foundation/layout/samples/FlowRowSample.kt#SimpleFlowRow
+ * not ported: ThreadItemAnchor's date row, likes sheet, bookmark and quote counts; SimpleFlowRow's weights and maxItemsInEachRow
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StatsLine(stats: PostStats) {
+internal fun StatsLine(stats: PostStats) {
     val parts = listOfNotNull(
         stats.replies?.let { pluralStringResource(R.plurals.stat_replies, it, compactCount(it)) },
         stats.reposts?.let { pluralStringResource(R.plurals.stat_reposts, it, compactCount(it)) },
@@ -552,13 +560,21 @@ private fun StatsLine(stats: PostStats) {
         stats.views?.let { pluralStringResource(R.plurals.stat_views, it, compactCount(it)) }
     )
     if (parts.isEmpty()) return
-    Text(
-        parts.joinToString("   "),
-        style = MaterialTheme.typography.bodyMedium,
-        fontWeight = FontWeight.Medium,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth()
-    )
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        parts.forEach { part ->
+            Text(
+                part,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                softWrap = false,
+                maxLines = 1
+            )
+        }
+    }
 }
 
 /** The post's own address, for "Open on LinkedIn". */
