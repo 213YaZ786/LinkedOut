@@ -217,13 +217,25 @@ private fun NameRow(post: Post, unread: Boolean, modifier: Modifier = Modifier) 
             NewDot(unread, Modifier.padding(start = 8.dp))
         }
         // Handle and time joined with a comma, as AOSP Dialer's CallLogEntryText.java (https://android.googlesource.com/platform/packages/apps/Dialer/+/refs/heads/main/java/com/android/dialer/calllogutils/CallLogEntryText.java).
-        Text(
-            "@${post.authorHandle}, ${relativeTime(post.publishedAtMillis)}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        // The handle shrinks, the time never does, as Bluesky's PostMeta (flexShrink on the handle, the time whole)
+        // https://raw.githubusercontent.com/bluesky-social/social-app/main/src/view/com/util/PostMeta.tsx#PostMeta
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "@${post.authorHandle},",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            Text(
+                " ${relativeTime(post.publishedAtMillis)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
     }
 }
 
