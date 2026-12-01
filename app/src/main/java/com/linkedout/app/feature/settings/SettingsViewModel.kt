@@ -146,6 +146,10 @@ class SettingsViewModel(
 
     fun setShowCounts(enabled: Boolean) = store.update { it.copy(showCounts = enabled) }
 
+    // A switch stored as setShowCounts is:
+    // https://raw.githubusercontent.com/213YaZ786/LinkedOut/main/app/src/main/java/com/linkedout/app/feature/settings/SettingsViewModel.kt#setShowCounts
+    fun setKeepPlace(enabled: Boolean) = store.update { it.copy(keepPlace = enabled) }
+
     fun setTextScale(scale: Float) = store.update { it.copy(textScale = scale) }
 
     fun setCompactPosts(enabled: Boolean) = store.update { it.copy(compactPosts = enabled) }

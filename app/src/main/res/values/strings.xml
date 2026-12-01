@@ -33,6 +33,14 @@
         <item quantity="one">%s view</item>
         <item quantity="other">%s views</item>
     </plurals>
+    <plurals name="new_above">
+        <item quantity="one">%d new</item>
+        <item quantity="other">%d new</item>
+    </plurals>
+    <plurals name="new_above_label">
+        <item quantity="one">%d new post above, back to the top</item>
+        <item quantity="other">%d new posts above, back to the top</item>
+    </plurals>
     <plurals name="exported_accounts">
         <item quantity="one">Exported %d account</item>
         <item quantity="other">Exported %d accounts</item>

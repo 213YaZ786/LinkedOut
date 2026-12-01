@@ -28,6 +28,7 @@ import com.linkedout.app.core.web.WebSession
 import com.linkedout.app.data.accounts.AccountStore
 import com.linkedout.app.data.cache.FeedCache
 import com.linkedout.app.data.linkedin.LinkedInSource
+import com.linkedout.app.data.read.FeedPlaces
 import com.linkedout.app.data.read.ReadPosts
 import com.linkedout.app.data.linkedin.PostPageParser
 import com.linkedout.app.data.linkedin.CompanyPageParser
@@ -97,6 +98,7 @@ val appModule = module {
     single { PostMarks(androidContext()) }
     single { SavedJobs(androidContext().filesDir) }
     single { ReadPosts(androidContext(), get(named("appScope"))) }
+    single { FeedPlaces(androidContext().filesDir) }
     single { SettingsStore(androidContext()) }
     single { LinkRouter(androidContext()) }
 

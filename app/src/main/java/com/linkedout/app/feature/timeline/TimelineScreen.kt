@@ -47,6 +47,12 @@ import com.linkedout.app.ui.component.BannerAction
 import com.linkedout.app.ui.component.FailureDialog
 import com.linkedout.app.ui.component.FloatingPane
 import com.linkedout.app.ui.component.ScrollUpButton
+import com.linkedout.app.ui.component.MarkSeenPassed
+import com.linkedout.app.ui.component.rememberKeptPlace
+import com.linkedout.app.ui.component.unreadAbove
+import com.linkedout.app.data.read.FeedPlaces
+import androidx.compose.ui.res.pluralStringResource
+import com.linkedout.app.R
 import com.linkedout.app.ui.component.LocalDockPadding
 import com.linkedout.app.ui.component.LocalInlinePlaying
 import com.linkedout.app.ui.component.rememberHaptics
@@ -152,10 +158,18 @@ fun TimelineScreen(
     val downloader: MediaDownloader = koinInject()
     val settingsStore: SettingsStore = koinInject()
     val settings by settingsStore.settings.collectAsState()
-    val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val readPosts: ReadPosts = koinInject()
     val read by readPosts.state.collectAsState()
+    // The list opens where the reader left it, per feed: the reader kit's KeptPlace calls LazyListState's
+    // requestScrollToItem with the kept post's index (the banner is item 0, so header = 1). Liked and Archived are not
+    // kept, and the setting turns it off.
+    // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyListState.kt#requestScrollToItem
+    // not ported: requestScrollToItem (LazyListState's own, called by rememberKeptPlace)
+    val places: FeedPlaces = koinInject()
+    val postIds = remember(state.posts) { state.posts.map { it.id } }
+    val postTimes = remember(state.posts) { state.posts.map { it.publishedAtMillis } }
+    val listState = rememberKeptPlace(state.folder ?: "", postIds, postTimes, 1, places, settings.keepPlace && special == null)
     var viewing by remember { mutableStateOf<Pair<Post, Int>?>(null) }
     var showFailures by remember { mutableStateOf(false) }
 
@@ -207,23 +221,11 @@ fun TimelineScreen(
     // reading, which pushes those new ones above the top edge without anyone
     // ever seeing them. So a post is only recorded once it has actually been
     // on screen in this session.
-    val seen = remember { mutableSetOf<String>() }
-    LaunchedEffect(listState, state.posts) {
-        // Only the index is watched. Watching the list of visible keys built
-        // that list, and a pair around it, on every frame of every scroll and
-        // every transition, for a set that changes a handful of times a
-        // second. The keys are read once here instead, when the index moves.
-        snapshotFlow { listState.firstVisibleItemIndex }.collect { first ->
-            listState.layoutInfo.visibleItemsInfo.forEach { item ->
-                (item.key as? String)?.let(seen::add)
-            }
-            val passed = first - 1
-            if (passed > 0) {
-                val gone = state.posts.take(passed).map { it.id }.filter { it in seen }
-                if (gone.isNotEmpty()) readPosts.mark(gone)
-            }
-        }
-    }
+    // The reader kit's MarkSeenPassed keeps that rule (only the index is watched, the visible keys read when it moves),
+    // as Bluesky's List onItemSeen does:
+    // https://raw.githubusercontent.com/bluesky-social/social-app/main/src/view/com/util/List.tsx#onItemSeen
+    // not ported: onItemSeen (Bluesky's own, the kit's MarkSeenPassed is its port)
+    MarkSeenPassed(listState, postIds, 1) { readPosts.mark(it) }
 
     // The feed choice, the capsule's folder switch (requests.md points 10, 11 and 23): the folder icon, the feed's name and a
     // chevron, which opens a menu under it: All and the folders, then Liked and Archived, the shown one checked
@@ -475,14 +477,18 @@ fun TimelineScreen(
             }
 
             // The way back to the top shows only once it is a real chore, placed as FeedScreen places its own.
+            // Unread posts above the first visible one are counted on the button, which shows whenever there are some.
             val scrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 2 } }
+            val above = unreadAbove(listState, postIds, 1) { read.isUnread(it) }
             ScrollUpButton(
-                visible = scrolled,
+                visible = scrolled || above > 0,
                 icon = LinkedOutIcons.ArrowUp,
                 onClick = { scope.launch { listState.animateScrollToItem(0) } },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp + LocalReadableInset.current, bottom = 16.dp + navigationBarBottom())
+                    .padding(end = 16.dp + LocalReadableInset.current, bottom = 16.dp + navigationBarBottom()),
+                text = if (above > 0) pluralStringResource(R.plurals.new_above, above, above) else null,
+                label = if (above > 0) pluralStringResource(R.plurals.new_above_label, above, above) else "Back to the top"
             )
         } }
     }

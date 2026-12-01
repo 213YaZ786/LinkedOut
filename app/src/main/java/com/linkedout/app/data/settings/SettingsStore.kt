@@ -113,7 +113,9 @@ data class Settings(
      * name. An unknown name in the file falls back to the default with the rest of the settings (see load).
      * https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/data/settings/SettingsStore.kt#Settings
      */
-    val launchRefresh: SyncFrequency = defaultSyncFrequency
+    val launchRefresh: SyncFrequency = defaultSyncFrequency,
+    /** Home opens where it was left (reader kit KeptPlace); a file without the field reads true. */
+    val keepPlace: Boolean = true
 )
 
 /**

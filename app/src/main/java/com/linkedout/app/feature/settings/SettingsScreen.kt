@@ -308,6 +308,15 @@ fun SettingsScreen(
     val cookiesText = if (guestCookies == 0) "No cookies" else "$guestCookies cookies"
 
     val tiles: Map<SettingsSection, List<SettingsSwitchTile>> = mapOf(
+        // A switch tile of Reading, built as the Counts tile of Appearance is, its bookmark apart from Start on's Home.
+        // https://raw.githubusercontent.com/213YaZ786/LinkedOut/main/app/src/main/java/com/linkedout/app/feature/settings/SettingsScreen.kt#SettingsScreen
+        READING to listOf(
+            SettingsSwitchTile(
+                id = "keepPlace", name = "Keep my place", title = "Keep my place", icon = LinkedOutIcons.BookmarkRounded,
+                summary = "Home opens where you left it.",
+                checked = settings.keepPlace, onChange = viewModel::setKeepPlace
+            )
+        ),
         APPEARANCE to listOf(
             SettingsSwitchTile(
                 id = "black", name = "Pure black", title = "Pure black", icon = SettingsIcons.Night,
