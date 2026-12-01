@@ -26,8 +26,8 @@ android {
         applicationId = "com.linkedout.app"
         minSdk = 31
         targetSdk = 37
-        versionCode = 136
-        versionName = "0.9.36"
+        versionCode = 137
+        versionName = "0.9.37"
     }
 
     signingConfigs {
