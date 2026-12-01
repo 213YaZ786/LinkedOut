@@ -142,6 +142,7 @@ fun AccountsScreen(
     confirmUnfollow?.let { row ->
         ZoneAlertDialog(
             onDismissRequest = { confirmUnfollow = null },
+            refuseObscuredTaps = true,
             title = { Text("Unfollow ${row.name ?: row.handle}?") },
             confirmButton = {
                 QuietButton(onClick = {

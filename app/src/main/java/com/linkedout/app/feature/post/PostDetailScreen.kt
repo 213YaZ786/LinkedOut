@@ -27,6 +27,7 @@ import com.linkedout.app.core.common.AppError
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
+import com.linkedout.app.ui.component.pageCanScroll
 import androidx.compose.foundation.layout.size
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -266,7 +267,10 @@ internal fun ConversationView(
     // Ported from MTGA's PostDetailScreen: the bar folds away going down and returns going up, the list full screen
     // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/post/PostDetailScreen.kt#PostDetailScreen).
     // The status and navigation bars are the list's own, the Scaffold takes none (the bar clears the status bar itself).
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    // A page that fits does not fold it (pageCanScroll, read at each drag).
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#enterAlwaysScrollBehavior
+    val listState = rememberLazyListState()
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(canScroll = { pageCanScroll(listState) })
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
@@ -274,7 +278,6 @@ internal fun ConversationView(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = { PostBar(onBack = onBack, onShare = onShare, scrollBehavior = scrollBehavior) }
     ) { padding ->
-    val listState = rememberLazyListState()
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),

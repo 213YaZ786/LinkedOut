@@ -126,7 +126,7 @@ class JobsSource(
         }
         ErrorMapper.fromStatus(LinkedInHost.HOST, url, page.status, page.retryAfterSeconds, page.body)
             ?.let { return@withContext Outcome.Failure(it) }
-        parse(page.body)
+        readPage(log, kind, url) { parse(page.body) }
     }
 
     private fun encode(value: String) = URLEncoder.encode(value.trim(), StandardCharsets.UTF_8.name())

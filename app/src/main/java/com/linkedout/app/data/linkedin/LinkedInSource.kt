@@ -79,7 +79,7 @@ class LinkedInSource(
         val url = LinkedInLink.profileUrl(handle)
         return when (val attempt = fetch(url, RequestLog.Kind.PROFILE)) {
             is Attempt.Failed -> Outcome.Failure(attempt.error)
-            is Attempt.Body -> {
+            is Attempt.Body -> readPage(log, RequestLog.Kind.PROFILE, url) {
                 val feed = profiles.parse(attempt.text, handle)
                 if (feed == null) {
                     noParse(url, attempt.text, ProfilePageParser.SELECTOR_SET_VERSION)
@@ -109,7 +109,7 @@ class LinkedInSource(
         val url = LinkedInLink.companyUrl(slug, segment)
         return when (val attempt = fetch(url, RequestLog.Kind.PROFILE)) {
             is Attempt.Failed -> Outcome.Failure(attempt.error)
-            is Attempt.Body -> {
+            is Attempt.Body -> readPage(log, RequestLog.Kind.PROFILE, url) {
                 val feed = organisations.parse(attempt.text, slug)
                 if (feed == null) {
                     noParse(url, attempt.text, CompanyPageParser.SELECTOR_SET)
@@ -141,7 +141,7 @@ class LinkedInSource(
 
         return when (val attempt = fetch(url, RequestLog.Kind.THREAD)) {
             is Attempt.Failed -> Outcome.Failure(attempt.error)
-            is Attempt.Body -> {
+            is Attempt.Body -> readPage(log, RequestLog.Kind.THREAD, url) {
                 val conversation = posts.parse(attempt.text, id)
                 if (conversation?.main == null) {
                     noParse(url, attempt.text, PostPageParser.SELECTOR_SET_VERSION)

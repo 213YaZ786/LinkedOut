@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +76,7 @@ import com.linkedout.app.ui.component.BoldButton
 import com.linkedout.app.ui.component.ChoiceDialog
 import com.linkedout.app.ui.component.FloatingFrame
 import com.linkedout.app.ui.component.FloatingTop
+import com.linkedout.app.ui.component.pageCanScroll
 import com.linkedout.app.ui.component.GlassSlider
 import com.linkedout.app.ui.component.LocalDockPadding
 import com.linkedout.app.ui.component.QuietButton
@@ -177,7 +179,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     // The top row folds away going down and returns going up, the content full screen, as MTGA's SettingsScreen
     // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/settings/SettingsScreen.kt#SettingsScreen).
-    val topBarScroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val statusTop = WindowInsets.statusBars.getTop(LocalDensity.current)
     val uriHandler = LocalUriHandler.current
     val haptics = rememberHaptics()
@@ -216,6 +217,13 @@ fun SettingsScreen(
     // list on a phone, the chosen section's page on a wide window (it starts at the top again for each section).
     val compactScroll = rememberScrollState()
     val detailScroll = rememberSaveable(sectionId, saver = ScrollState.Saver) { ScrollState(0) }
+    // Whether the window is wide, written by the BoxWithConstraints below, so a drag reads the scroll state
+    // FloatingFrame really scrolls (pageCanScroll): a page that fits does not fold the top row.
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#enterAlwaysScrollBehavior
+    var wideWindow by remember { mutableStateOf(false) }
+    val topBarScroll = TopAppBarDefaults.enterAlwaysScrollBehavior(
+        canScroll = { pageCanScroll(if (wideWindow) detailScroll else compactScroll) }
+    )
 
     LaunchedEffect(Unit) { viewModel.measureStorage() }
 
@@ -547,6 +555,7 @@ fun SettingsScreen(
     // still needs its room when the readable column no longer clears it (see LinkedOutApp's clearsPill).
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = WidthClass.of(maxWidth) != WidthClass.COMPACT
+        SideEffect { wideWindow = wide }
         val inset = LocalReadableInset.current
         val dockRoom = if (wide && inset >= SideDockClearance) SideDockClearance else 0.dp
         val dockPadding = LocalDockPadding.current
@@ -675,6 +684,7 @@ fun SettingsScreen(
         )
         OpenDialog.CLEAR -> ZoneAlertDialog(
             onDismissRequest = { dialog = OpenDialog.NONE },
+            refuseObscuredTaps = true,
             title = { Text("Clear saved posts?") },
             text = {
                 Text("Posts saved on this phone will be deleted. They load again the next time you open an account.")
@@ -691,6 +701,7 @@ fun SettingsScreen(
         )
         OpenDialog.COOKIES -> ZoneAlertDialog(
             onDismissRequest = { dialog = OpenDialog.NONE },
+            refuseObscuredTaps = true,
             title = { Text("Clear browsing data?") },
             text = {
                 Text(

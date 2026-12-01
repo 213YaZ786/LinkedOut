@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import com.linkedout.app.ui.component.pageCanScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -92,6 +93,7 @@ fun SavedMediaScreen(
     if (confirmAll) {
         ZoneAlertDialog(
             onDismissRequest = { confirmAll = false },
+            refuseObscuredTaps = true,
             title = { Text("Delete every saved file?") },
             text = {
                 Text(
@@ -111,7 +113,10 @@ fun SavedMediaScreen(
 
     // The bar folds away going down and returns going up, the grid full screen, as MTGA's SavedMediaScreen
     // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/media/SavedMediaScreen.kt#SavedMediaScreen).
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    // The grid's state is made here: it stays at "cannot scroll" while no grid is drawn (pageCanScroll).
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#enterAlwaysScrollBehavior
+    val gridState = rememberLazyGridState()
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(canScroll = { pageCanScroll(gridState) })
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         // The page's ground is painted under the whole app, see MainActivity.
@@ -163,7 +168,6 @@ fun SavedMediaScreen(
                 )
             }
             else -> {
-            val gridState = rememberLazyGridState()
             LazyVerticalGrid(
                 state = gridState,
                 columns = GridCells.Adaptive(CELL_MIN),

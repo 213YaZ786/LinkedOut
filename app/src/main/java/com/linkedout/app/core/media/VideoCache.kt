@@ -6,11 +6,13 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import com.linkedout.app.core.link.PublicOnlyDns
 import java.io.File
+import okhttp3.OkHttpClient
 
 /**
  * The one video cache of the app, so a video watched online plays again with
@@ -34,7 +36,7 @@ import java.io.File
  * not ported: getDownloadDirectory (the cache sits in filesDir, see above)
  * not ported: ensureDownloadManagerInitialized, getDownloadManager, getDownloadTracker, getDownloadNotificationHelper (the demo downloads on purpose, this cache only keeps what is watched)
  * not ported: buildRenderersFactory, useExtensionRenderers (extension decoders, not in this app; SafePlayer builds the player)
- * not ported: getHttpDataSourceFactory (DefaultHttpDataSource.Factory is used directly below, without the demo's Cronet fallback)
+ * not ported: getHttpDataSourceFactory (OkHttpDataSource.Factory is used directly below, without the demo's Cronet fallback)
  */
 @OptIn(UnstableApi::class)
 class VideoCache(private val context: Context) {
@@ -48,17 +50,30 @@ class VideoCache(private val context: Context) {
         )
     }
 
+    /** The upstream's client: public addresses only, checked again on the connection. */
+    private val client: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .dns(PublicOnlyDns())
+            .addNetworkInterceptor(PublicOnlyDns.connectionGuard())
+            .build()
+    }
+
     /**
      * Network first through the cache, and the app's own files and content
      * addresses straight to disk: DefaultDataSource picks the source by the
      * address scheme and only http and https reach [cacheFactory]
      * (androidx/media, libraries/datasource/src/main/java/androidx/media3/datasource/DefaultDataSource.java,
      * Factory(Context, DataSource.Factory baseDataSourceFactory)).
+     *
+     * The network source is OkHttpDataSource.Factory(client), not
+     * DefaultHttpDataSource (HttpURLConnection, no Dns hook): a video address
+     * from a post never reaches this phone or the home network
+     * https://github.com/androidx/media/blob/release/libraries/datasource_okhttp/src/main/java/androidx/media3/datasource/okhttp/OkHttpDataSource.java#Factory
      */
     fun dataSourceFactory(): DataSource.Factory {
         val cacheFactory = CacheDataSource.Factory()
             .setCache(cache)
-            .setUpstreamDataSourceFactory(DefaultHttpDataSource.Factory())
+            .setUpstreamDataSourceFactory(OkHttpDataSource.Factory(client))
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
         return DefaultDataSource.Factory(context, cacheFactory)
     }
