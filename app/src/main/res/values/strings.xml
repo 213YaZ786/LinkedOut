@@ -5,6 +5,11 @@
         <item quantity="one">follower</item>
         <item quantity="other">followers</item>
     </plurals>
+    <plurals name="muted_words">
+        <item quantity="one">%d word</item>
+        <item quantity="other">%d words</item>
+    </plurals>
+    <string name="muted_words_none">None</string>
     <plurals name="saved_files">
         <item quantity="one">%d file</item>
         <item quantity="other">%d files</item>

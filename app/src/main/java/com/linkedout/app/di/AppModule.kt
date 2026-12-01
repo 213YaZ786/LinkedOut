@@ -1,6 +1,7 @@
 package com.linkedout.app.di
 
 import com.linkedout.app.data.marks.PostMarks
+import com.linkedout.app.data.mute.MutedWordStore
 import com.linkedout.app.data.marks.SavedJobs
 import com.linkedout.app.core.link.RedirectResolver
 import com.linkedout.app.data.linkedin.JobsSource
@@ -99,6 +100,7 @@ val appModule = module {
     single { SavedJobs(androidContext().filesDir) }
     single { ReadPosts(androidContext(), get(named("appScope"))) }
     single { FeedPlaces(androidContext().filesDir) }
+    single { MutedWordStore(androidContext().filesDir) }
     single { SettingsStore(androidContext()) }
     single { LinkRouter(androidContext()) }
 

@@ -113,6 +113,9 @@ import com.linkedout.app.ui.component.Avatar
 import com.linkedout.app.ui.component.ErrorPanel
 import com.linkedout.app.ui.component.LocalInlinePlaying
 import com.linkedout.app.ui.component.PostCard
+import com.linkedout.app.ui.component.FoldedPost
+import com.linkedout.app.data.mute.MutedWordStore
+import com.linkedout.app.data.mute.mutedWordIn
 import com.linkedout.app.ui.component.BarTitle
 import com.linkedout.app.ui.component.FloatingTopBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -198,6 +201,8 @@ fun FeedScreen(
     LaunchedEffect(handle, kind) { viewModel.load(handle, kind) }
 
     val shown = feed?.posts.orEmpty()
+    val mutedWords by koinInject<MutedWordStore>().items.collectAsState()
+    var revealed by remember { mutableStateOf(setOf<String>()) }
 
     val shouldLoadMore by remember(shown.size) {
         derivedStateOf {
@@ -348,6 +353,23 @@ fun FeedScreen(
                 }
 
                 items(shown, key = { it.id }) { post ->
+                    // https://raw.githubusercontent.com/bluesky-social/social-app/main/src/components/moderation/PostHider.tsx#PostHider
+                    // not ported: PostHider's blur, label and appeal paths (only the muted word cause exists here)
+                    val mutedWord = remember(post, mutedWords) {
+                        mutedWordIn(
+                            mutedWords,
+                            listOfNotNull(
+                                post.text, post.quoted?.text, post.quoted?.handle, post.quoted?.name,
+                                post.card?.title, post.card?.description, post.document?.title
+                            ) + post.links + listOf(post.authorHandle, post.authorName)
+                        )
+                    }
+                    if (mutedWord != null && post.id !in revealed) {
+                        Box(Modifier.padding(horizontal = LocalReadableInset.current).animateItem()) {
+                            FoldedPost(mutedWord, onShow = { revealed = revealed + post.id })
+                        }
+                        return@items
+                    }
                     PostCard(
                         post = post,
                         onClick = { onOpenPost(post) },

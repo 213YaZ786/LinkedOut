@@ -99,8 +99,14 @@ import com.linkedout.app.ui.icon.LinkedOutIcons
 import com.linkedout.app.ui.theme.TEXT_SCALES
 import com.linkedout.app.ui.theme.textScaleLabel
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.linkedout.app.R
+import com.linkedout.app.data.mute.MutedWordStore
+import com.linkedout.app.ui.component.MutedWordsDialog
 
-private enum class OpenDialog { NONE, THEME, TEXT_SIZE, KEEP, FREQUENCY, CLEAR, START_TAB, COOKIES, AUTO_DOWNLOAD, UPDATES, LAUNCH_REFRESH }
+private enum class OpenDialog { NONE, THEME, TEXT_SIZE, KEEP, FREQUENCY, CLEAR, START_TAB, COOKIES, AUTO_DOWNLOAD, UPDATES, LAUNCH_REFRESH, MUTED_WORDS }
 
 /** The groups of settings: one page after another on a phone, a list and the chosen one's page on a wide window. */
 private val APPEARANCE = SettingsSection("appearance", "Appearance", SettingsIcons.Palette)
@@ -176,6 +182,10 @@ fun SettingsScreen(
     val storageBytes by viewModel.storageBytes.collectAsState()
     val savedMedia by viewModel.savedMedia.collectAsState()
     val guestCookies by viewModel.guestCookies.collectAsState()
+    val mutedStore: MutedWordStore = koinInject()
+    val mutedWords by mutedStore.items.collectAsState()
+    val mutedLabel = if (mutedWords.isEmpty()) stringResource(R.string.muted_words_none)
+    else pluralStringResource(R.plurals.muted_words, mutedWords.size, mutedWords.size)
     val context = LocalContext.current
     // The top row folds away going down and returns going up, the content full screen, as MTGA's SettingsScreen
     // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/settings/SettingsScreen.kt#SettingsScreen).
@@ -446,6 +456,11 @@ fun SettingsScreen(
                 id = "refreshLaunch", name = "Refresh at launch", title = "Refresh at launch", icon = SettingsIcons.Timer,
                 value = settings.launchRefresh.tile, summary = settings.launchRefresh.line,
                 onClick = { dialog = OpenDialog.LAUNCH_REFRESH }
+            ),
+            SettingsActionTile(
+                id = "mutedWords", name = "Muted words", title = "Muted words", icon = LinkedOutIcons.VisibilityOff,
+                value = mutedLabel, summary = mutedLabel,
+                onClick = { dialog = OpenDialog.MUTED_WORDS }
             ),
             SettingsActionTile(
                 id = "linkedInLinks", name = "LinkedIn links", title = "Open LinkedIn links in LinkedOut", icon = SettingsIcons.Link,
@@ -731,6 +746,11 @@ fun SettingsScreen(
             }
         )
         OpenDialog.NONE -> Unit
+        OpenDialog.MUTED_WORDS -> MutedWordsDialog(
+            store = mutedStore,
+            timerIcon = SettingsIcons.Timer,
+            onDismiss = { dialog = OpenDialog.NONE }
+        )
     }
 }
 

@@ -107,6 +107,9 @@ import com.linkedout.app.data.settings.SettingsStore
 import com.linkedout.app.core.model.Post
 import com.linkedout.app.feature.media.MediaViewer
 import com.linkedout.app.ui.component.PostCard
+import com.linkedout.app.ui.component.FoldedPost
+import com.linkedout.app.data.mute.MutedWordStore
+import com.linkedout.app.data.mute.mutedWordIn
 import com.linkedout.app.ui.icon.LinkedOutIcons
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -146,6 +149,8 @@ fun TimelineScreen(
     val settings by settingsStore.settings.collectAsState()
     val readPosts: ReadPosts = koinInject()
     val read by readPosts.state.collectAsState()
+    val mutedWords by koinInject<MutedWordStore>().items.collectAsState()
+    var revealed by remember { mutableStateOf(setOf<String>()) }
     val unfiltered = remember(loaded, marked, special) {
         when (special) {
             LIKED -> loaded.copy(allPosts = marked.liked.sortedByDescending { it.publishedAtMillis }, folder = LIKED, canLoadMore = false)
@@ -482,6 +487,22 @@ fun TimelineScreen(
                     }
 
                     items(state.posts, key = { it.id }) { post ->
+                        // A post holding a muted word is one folded row until Show, as Bluesky's PostHider swaps a post
+                        // for its cause and a button (https://raw.githubusercontent.com/bluesky-social/social-app/main/src/components/moderation/PostHider.tsx#PostHider).
+                        // not ported: PostHider's blur, label and appeal paths (only the muted word cause exists here)
+                        val mutedWord = remember(post, mutedWords) {
+                            mutedWordIn(
+                                mutedWords,
+                                listOfNotNull(
+                                    post.text, post.quoted?.text, post.quoted?.handle, post.quoted?.name,
+                                    post.card?.title, post.card?.description, post.document?.title
+                                ) + post.links + listOf(post.authorHandle, post.authorName)
+                            )
+                        }
+                        if (mutedWord != null && post.id !in revealed) {
+                            Box(Modifier.animateItem()) { FoldedPost(mutedWord, onShow = { revealed = revealed + post.id }) }
+                            return@items
+                        }
                         PostCard(
                             post = post,
                             onClick = { onOpenPost(post) },
