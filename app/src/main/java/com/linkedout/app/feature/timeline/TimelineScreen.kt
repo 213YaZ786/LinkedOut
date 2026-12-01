@@ -28,6 +28,7 @@ import com.linkedout.app.ui.component.navigationBarBottom
 import com.linkedout.app.ui.component.statusBarTop
 import com.linkedout.app.ui.component.EmptyZone
 import com.linkedout.app.ui.component.DropdownMenuGroup
+import com.linkedout.app.ui.component.CheckableDropdownMenuItem
 import com.linkedout.app.ui.component.CapsuleMenuOffset
 import com.linkedout.app.ui.component.GlassMenu
 import com.linkedout.app.ui.component.AppBarWithSearch
@@ -141,13 +142,32 @@ fun TimelineScreen(
     val postMarks: PostMarks = koinInject()
     val marked by postMarks.marks.collectAsState()
     var special by rememberSaveable { mutableStateOf<String?>(null) }
-    val state = remember(loaded, marked, special) {
+    val settingsStore: SettingsStore = koinInject()
+    val settings by settingsStore.settings.collectAsState()
+    val readPosts: ReadPosts = koinInject()
+    val read by readPosts.state.collectAsState()
+    val unfiltered = remember(loaded, marked, special) {
         when (special) {
             LIKED -> loaded.copy(allPosts = marked.liked.sortedByDescending { it.publishedAtMillis }, folder = LIKED, canLoadMore = false)
             ARCHIVED -> loaded.copy(allPosts = marked.archived.sortedByDescending { it.publishedAtMillis }, folder = ARCHIVED, canLoadMore = false)
             else -> if (marked.archived.isEmpty()) loaded else loaded.copy(allPosts = loaded.allPosts.filterNot { marked.isArchived(it.id) })
         }
     }
+    // Hide read (point 54): while a feed is shown and its filter is on, the list leaves out the posts read in a snapshot of
+    // the read ids, taken again only when the filter, the feed, the newest post or the read state's readiness changes, never
+    // by an older page nor by a post read on the way (it leaves at the next snapshot). Liked and Archived are never filtered.
+    // https://raw.githubusercontent.com/213YaZ786/LinkedOut/main/app/src/main/java/com/linkedout/app/feature/timeline/TimelineScreen.kt#TimelineScreen
+    // not ported: TimelineScreen (the screen is this file's own, only the filtered state is added)
+    val feedKey = if (special == null) unfiltered.folder ?: "" else ""
+    val hideRead = special == null && readFiltered(settings.hideRead, feedKey)
+    val newestId = unfiltered.allPosts.firstOrNull()?.id
+    val readSnapshot = remember(hideRead, feedKey, newestId, read.ready) {
+        if (hideRead && read.ready) read.ids else emptySet()
+    }
+    val state = remember(unfiltered, readSnapshot) {
+        if (readSnapshot.isEmpty()) unfiltered else unfiltered.copy(allPosts = withoutRead(unfiltered.allPosts, readSnapshot))
+    }
+    val allRead = hideRead && state.posts.isEmpty() && unfiltered.posts.isNotEmpty()
     // The threshold is felt in the indicator itself; this answers the end of
     // a refresh the reader pulled: done, or a refusal when nothing came.
     val askedRefresh = rememberRefreshHaptics(
@@ -156,11 +176,7 @@ fun TimelineScreen(
     )
     val uriHandler = LocalUriHandler.current
     val downloader: MediaDownloader = koinInject()
-    val settingsStore: SettingsStore = koinInject()
-    val settings by settingsStore.settings.collectAsState()
     val scope = rememberCoroutineScope()
-    val readPosts: ReadPosts = koinInject()
-    val read by readPosts.state.collectAsState()
     // The list opens where the reader left it, per feed: the reader kit's KeptPlace calls LazyListState's
     // requestScrollToItem with the kept post's index (the banner is item 0, so header = 1). Liked and Archived are not
     // kept, and the setting turns it off.
@@ -259,7 +275,9 @@ fun TimelineScreen(
     val feedMenu: @Composable () -> Unit = {
         GlassMenu(expanded = feedsOpen, onDismissRequest = { feedsOpen = false }, contentOffset = CapsuleMenuOffset) {
             // No Clear row: a feed is chosen, not cleared.
-            DropdownMenuGroup(index = 0, count = 2) {
+            // The third group, Hide read, only while a feed is shown (not Liked or Archived).
+            val groups = if (special == null) 3 else 2
+            DropdownMenuGroup(index = 0, count = groups) {
                 SelectableDropdownMenuItem(selected = state.folder == null, onClick = { showFeed(null) }, text = "All", count = followed.size)
                 state.folders.forEach { name ->
                     SelectableDropdownMenuItem(
@@ -270,10 +288,13 @@ fun TimelineScreen(
                     )
                 }
             }
-            DropdownMenuGroup(index = 1, count = 2) {
+            DropdownMenuGroup(index = 1, count = groups) {
                 listOf(LIKED, ARCHIVED).forEach { name ->
                     SelectableDropdownMenuItem(selected = state.folder == name, onClick = { showFeed(name) }, text = name)
                 }
+            }
+            if (special == null) {
+                HideReadGroup(checked = hideRead, onCheckedChange = { viewModel.setHideRead(feedKey, it) })
             }
         }
     }
@@ -360,7 +381,7 @@ fun TimelineScreen(
 
         // Pull works here too. Before 1.3.2 this screen was a dead end: a
         // failed refresh at launch left Home stuck until a restart.
-        state.isEmpty && state.errors.isNotEmpty() -> PullToRefreshBox(
+        unfiltered.isEmpty && state.errors.isNotEmpty() -> PullToRefreshBox(
             isRefreshing = state.loading,
             onRefresh = {
                 askedRefresh()
@@ -450,6 +471,15 @@ fun TimelineScreen(
                     modifier = Modifier.fillMaxSize().then(if (look != null) Modifier.glassSource(listBackdrop, look) else Modifier)
                 ) {
                     item(key = "banner") { banner() }
+
+                    if (allRead) {
+                        item(key = "allRead") {
+                            AllReadState(
+                                onShowRead = { viewModel.setHideRead(feedKey, false) },
+                                modifier = Modifier.fillParentMaxHeight(0.7f).animateItem()
+                            )
+                        }
+                    }
 
                     items(state.posts, key = { it.id }) { post ->
                         PostCard(
@@ -548,6 +578,30 @@ private fun TimelineFooter(state: TimelineUiState, onLoadMore: () -> Unit, modif
 }
 
 private const val LOAD_MORE_THRESHOLD = 5
+
+// The menu's third group, below Liked and Archived: one checkable row (GlassMenu.kt's CheckableDropdownMenuItem).
+// https://raw.githubusercontent.com/213YaZ786/LinkedOut/main/app/src/main/java/com/linkedout/app/feature/timeline/TimelineScreen.kt#TimelineScreen
+// not ported: TimelineScreen (the screen is this file's own, only the third group is added)
+// not ported: showFeed (the menu's other rows pick a feed; this row toggles the filter)
+@Composable
+internal fun HideReadGroup(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    DropdownMenuGroup(index = 2, count = 3) {
+        CheckableDropdownMenuItem(checked = checked, onCheckedChange = onCheckedChange, text = "Hide read")
+    }
+}
+
+// The empty state when the filter leaves nothing and the feed has posts: the screen's own EmptyState, shown as a row of the list.
+// not ported: showFeed (the menu's rows pick a feed)
+@Composable
+internal fun AllReadState(onShowRead: () -> Unit, modifier: Modifier = Modifier) {
+    EmptyState(
+        title = "All read",
+        message = "Pull down to look for new posts.",
+        actionLabel = "Show read",
+        onAction = onShowRead,
+        modifier = modifier
+    )
+}
 
 @Composable
 private fun EmptyState(

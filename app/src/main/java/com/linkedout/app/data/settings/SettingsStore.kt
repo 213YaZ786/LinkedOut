@@ -115,7 +115,9 @@ data class Settings(
      */
     val launchRefresh: SyncFrequency = defaultSyncFrequency,
     /** Home opens where it was left (reader kit KeptPlace); a file without the field reads true. */
-    val keepPlace: Boolean = true
+    val keepPlace: Boolean = true,
+    /** Hide read, per feed (the folder's name, "" for All); a feed missing from the table is off, a file without it reads empty. */
+    val hideRead: Map<String, Boolean> = emptyMap()
 )
 
 /**

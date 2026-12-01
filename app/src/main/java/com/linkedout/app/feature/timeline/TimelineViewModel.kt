@@ -302,6 +302,13 @@ class TimelineViewModel(
      * the launch was still reading sat behind it, and the reader watched the
      * old folder until every request had come back.
      */
+    // Taken from SettingsStore.kt#keepPlace's setter (SettingsViewModel.setKeepPlace): one settings.update with a copy, here
+    // for one feed's entry of the table, as showFolder writes homeFolder.
+    // https://raw.githubusercontent.com/213YaZ786/LinkedOut/main/app/src/main/java/com/linkedout/app/data/settings/SettingsStore.kt#keepPlace
+    fun setHideRead(feed: String, enabled: Boolean) {
+        settings.update { it.copy(hideRead = it.hideRead + (feed to enabled)) }
+    }
+
     fun showFolder(name: String?) {
         if (folder == name) return
         folder = name
