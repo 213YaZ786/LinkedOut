@@ -55,6 +55,8 @@ import coil3.compose.AsyncImage
 import com.linkedout.app.feature.BarAction
 import com.linkedout.app.navigation.LocalReadableInset
 import com.linkedout.app.ui.component.BarTitle
+import com.linkedout.app.ui.component.EmptyZone
+import com.linkedout.app.ui.component.PageGutter
 import com.linkedout.app.ui.component.BoldButton
 import com.linkedout.app.ui.component.BoldIconButton
 import com.linkedout.app.ui.component.FloatingTopBar
@@ -116,9 +118,10 @@ fun SavedMediaScreen(
     // The bar folds away going down and returns going up, the grid full screen, as MTGA's SavedMediaScreen
     // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/media/SavedMediaScreen.kt#SavedMediaScreen).
     // The grid's state is made here: it stays at "cannot scroll" while no grid is drawn (pageCanScroll).
-    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#enterAlwaysScrollBehavior
+    // It returns only at the grid's top, never over what is read (requests.md point 60).
+    // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#exitUntilCollapsedScrollBehavior
     val gridState = rememberLazyGridState()
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(canScroll = { pageCanScroll(gridState) })
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { pageCanScroll(gridState) })
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         // The page's ground is painted under the whole app, see MainActivity.
@@ -156,27 +159,30 @@ fun SavedMediaScreen(
         }
         Crossfade(targetState = screen, modifier = Modifier.fillMaxSize(), animationSpec = tween(200)) { contentState ->
             when (contentState) {
-            "Reading", "Nothing" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            "Reading" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    if (contentState == "Reading") {
-                        "Reading the folder"
-                    } else {
-                        "Nothing saved yet. Turn on automatic saving in Settings, Media."
-                    },
+                    "Reading the folder",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(32.dp)
                 )
             }
+            // The state alone, one title and one instruction (requests.md point 58).
+            // https://raw.githubusercontent.com/213YaZ786/LinkedOut/main/app/src/main/java/com/linkedout/app/feature/storage/SavedMediaScreen.kt#SavedMediaScreen
+            "Nothing" -> EmptyZone(
+                title = "Nothing saved yet",
+                message = "Turn on saving in Settings, Media.",
+                modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = LocalReadableInset.current)
+            )
             else -> {
             LazyVerticalGrid(
                 state = gridState,
                 columns = GridCells.Adaptive(CELL_MIN),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = LocalReadableInset.current + 16.dp,
-                    end = LocalReadableInset.current + 16.dp,
+                    start = LocalReadableInset.current + PageGutter,
+                    end = LocalReadableInset.current + PageGutter,
                     bottom = 24.dp
                 ).plus(padding),
                 horizontalArrangement = Arrangement.spacedBy(GAP),

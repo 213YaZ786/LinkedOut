@@ -229,9 +229,10 @@ fun SettingsScreen(
     val detailScroll = rememberSaveable(sectionId, saver = ScrollState.Saver) { ScrollState(0) }
     // Whether the window is wide, written by the BoxWithConstraints below, so a drag reads the scroll state
     // FloatingFrame really scrolls (pageCanScroll): a page that fits does not fold the top row.
-    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#enterAlwaysScrollBehavior
+    // It returns only at the page's top, never over what is read (requests.md point 60).
+    // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#exitUntilCollapsedScrollBehavior
     var wideWindow by remember { mutableStateOf(false) }
-    val topBarScroll = TopAppBarDefaults.enterAlwaysScrollBehavior(
+    val topBarScroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         canScroll = { pageCanScroll(if (wideWindow) detailScroll else compactScroll) }
     )
 

@@ -286,7 +286,8 @@ private fun LinkedOutNavHost(navController: NavHostController) {
                 ReadableScroll {
                     SearchScreen(
                         onBack = { navController.back() },
-                        onOpenPost = { post -> navController.open(Routes.post(post.id, post.cacheOwner())) }
+                        onOpenPost = { post -> navController.open(Routes.post(post.id, post.cacheOwner())) },
+                        onOpenProfile = { handle, kind -> navController.open(Routes.feed(handle, kind)) }
                     )
                 }
             }
@@ -344,7 +345,8 @@ private fun LinkedOutNavHost(navController: NavHostController) {
                         onBack = { navController.back() },
                         onOpenPost = { post ->
                             navController.open(Routes.post(post.id, entry.arguments?.getString("handle").orEmpty()))
-                        }
+                        },
+                        onOpenProfile = { handle, kind -> navController.open(Routes.feed(handle, kind)) }
                     )
                 }
             }
@@ -521,7 +523,9 @@ private fun MainTabs(
                         TopDestination.TIMELINE -> TimelineScreen(
                             onOpenAccounts = { go(TopDestination.ACCOUNTS.ordinal) },
                             onOpenPost = onOpenPost,
-                            onOpenSearch = onOpenSearch
+                            onOpenSearch = onOpenSearch,
+                            onOpenFolders = onOpenFolders,
+                            onOpenProfile = onOpenFeed
                         )
                         TopDestination.ACCOUNTS -> AccountsScreen(
                             onOpenFeed = onOpenFeed,

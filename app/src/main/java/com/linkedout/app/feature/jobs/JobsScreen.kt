@@ -12,6 +12,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import com.linkedout.app.ui.component.GlassSearchField
 import com.linkedout.app.ui.component.LoadingMark
+import com.linkedout.app.ui.component.PageGutter
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import com.linkedout.app.ui.component.navigationBarBottom
 import com.linkedout.app.ui.component.statusBarTop
 import androidx.compose.foundation.layout.Arrangement
@@ -125,9 +128,10 @@ fun JobsScreen(
     // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/diagnostics/DiagnosticsScreen.kt#DiagnosticsScreen).
     // Jobs is a main tab: no Back, and no action, as its banner had none.
     // A page that fits does not fold it (pageCanScroll, read at each drag).
-    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#enterAlwaysScrollBehavior
+    // It returns only at the list's top, never over what is read (requests.md point 60).
+    // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#exitUntilCollapsedScrollBehavior
     val listState = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(canScroll = { pageCanScroll(listState) })
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { pageCanScroll(listState) })
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         // The page's ground is painted under the whole app, see MainActivity.
@@ -147,7 +151,7 @@ fun JobsScreen(
         ).plus(padding)
     ) {
         item(key = "search") {
-            Zone(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = ZoneGap)) {
+            Zone(Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = ZoneGap)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SearchField(
                         value = state.keywords,
@@ -184,7 +188,7 @@ fun JobsScreen(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = 6.dp)
             ) {
                 Box {
                     MenuPill(
@@ -258,7 +262,7 @@ fun JobsScreen(
                     onRetry = if (state.cards.isEmpty()) viewModel::search else viewModel::loadMore,
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/samples/src/main/java/androidx/compose/foundation/samples/LazyDslSamples.kt#AnimateItemSample
                     // not ported: animateItemSample (the sample's function; its Add and Shuffle buttons and Text items are its own)
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = ZoneGap).animateItem()
+                    modifier = Modifier.padding(horizontal = PageGutter, vertical = ZoneGap).animateItem()
                 )
             }
         }
@@ -323,11 +327,8 @@ fun JobsScreen(
                   AnimatedContent(footerScreen, transitionSpec = jobsFadeThrough()) { contentState ->
                     when (contentState) {
                         JobsFooter.Loading -> LoadingMark(size = 96.dp)
-                        JobsFooter.End -> Text(
-                            "No more offers for this search.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        // The end of a list says nothing (requests.md point 58).
+                        JobsFooter.End -> Spacer(Modifier.height(0.dp))
                         JobsFooter.More -> BoldButton(onClick = viewModel::loadMore) { Text("More offers") }
                     }
                   }
@@ -374,7 +375,7 @@ private fun SearchField(
 @Composable
 private fun JobCardZone(card: JobCard, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Zone(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = ZoneGap),
+        modifier = modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = ZoneGap),
         onClick = onClick
     ) {
         Row(

@@ -105,6 +105,11 @@ import com.linkedout.app.sync.NewPostNotifier
 import com.linkedout.app.data.read.ReadPosts
 import com.linkedout.app.data.settings.SettingsStore
 import com.linkedout.app.core.model.Post
+import com.linkedout.app.core.model.AccountKind
+import com.linkedout.app.ui.component.PageGutter
+import com.linkedout.app.ui.component.feedItemKey
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import com.linkedout.app.feature.media.MediaViewer
 import com.linkedout.app.ui.component.PostCard
 import com.linkedout.app.ui.component.FoldedPost
@@ -136,6 +141,8 @@ fun TimelineScreen(
     onOpenAccounts: () -> Unit,
     onOpenPost: (Post) -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenFolders: () -> Unit,
+    onOpenProfile: (String, AccountKind) -> Unit,
     viewModel: TimelineViewModel = koinViewModel()
 ) {
     val loaded by viewModel.state.collectAsState()
@@ -153,8 +160,15 @@ fun TimelineScreen(
     var revealed by remember { mutableStateOf(setOf<String>()) }
     val unfiltered = remember(loaded, marked, special) {
         when (special) {
-            LIKED -> loaded.copy(allPosts = marked.liked.sortedByDescending { it.publishedAtMillis }, folder = LIKED, canLoadMore = false)
-            ARCHIVED -> loaded.copy(allPosts = marked.archived.sortedByDescending { it.publishedAtMillis }, folder = ARCHIVED, canLoadMore = false)
+            // Liked and Archived are local views: they never take Home's errors, loading or paging (requests.md point 58).
+            LIKED -> loaded.copy(
+                allPosts = marked.liked.sortedByDescending { it.publishedAtMillis }, folder = LIKED, canLoadMore = false,
+                errors = emptyMap(), loading = false, loadingMore = false, pagingFailed = false
+            )
+            ARCHIVED -> loaded.copy(
+                allPosts = marked.archived.sortedByDescending { it.publishedAtMillis }, folder = ARCHIVED, canLoadMore = false,
+                errors = emptyMap(), loading = false, loadingMore = false, pagingFailed = false
+            )
             else -> if (marked.archived.isEmpty()) loaded else loaded.copy(allPosts = loaded.allPosts.filterNot { marked.isArchived(it.id) })
         }
     }
@@ -349,7 +363,7 @@ fun TimelineScreen(
     // not ported: TimelineScreen (the screen is this file's own, only the banner's empty branch is changed)
     // not ported: feedPill and its banner probe (LinkedOut uses the capsule of point 23)
     val banner: @Composable () -> Unit = {
-        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Box(Modifier.padding(horizontal = PageGutter, vertical = 8.dp)) {
             AppBarWithSearch(
                 inputField = {
                     if (state.followedCount > 0) {
@@ -369,7 +383,7 @@ fun TimelineScreen(
     val look = LocalGlass.current
     val listBackdrop = rememberGlassBackdrop()
     when {
-        state.followedCount == 0 -> Column(
+        special == null && state.followedCount == 0 -> Column(
             Modifier.fillMaxSize().padding(start = LocalReadableInset.current, end = LocalReadableInset.current, top = statusBarTop())
         ) {
             banner()
@@ -458,7 +472,7 @@ fun TimelineScreen(
             val inline = rememberInlineTarget(
                 listState = listState,
                 posts = state.posts,
-                keyOf = { it.id },
+                keyOf = { feedItemKey(state.folder.orEmpty(), it.id) },
                 paused = viewing != null
             )
             CompositionLocalProvider(LocalInlinePlaying provides inline) {
@@ -477,6 +491,33 @@ fun TimelineScreen(
                 ) {
                     item(key = "banner") { banner() }
 
+                    // Each view says its own state, one title and at most one instruction (requests.md point 58): the button
+                    // only where it leads somewhere (Open Folders, for a folder with no profile).
+                    // https://raw.githubusercontent.com/213YaZ786/Frontr/main/app/src/main/java/com/frontr/app/feature/timeline/TimelineScreen.kt#TimelineScreen
+                    // (its folder-empty item, here one per view; Frontr's local commit 612ceac)
+                    // not ported: alert (the banner's own, unchanged here)
+                    // not ported: showFeed (the menu's rows pick a feed)
+                    // not ported: TimelineScreen (the screen is this file's own, only the empty item is taken)
+                    if (unfiltered.posts.isEmpty() && !state.loading) {
+                        item(key = "folder-empty") {
+                            val name = state.folder
+                            val none = when {
+                                name == LIKED -> Triple("No liked posts", "Hold a post, then tap Like.", false)
+                                name == ARCHIVED -> Triple("No archived posts", "Hold a post, then tap Archive.", false)
+                                name == null -> Triple("No posts yet", "Pull down to refresh.", false)
+                                followed.none { it.folder == name } -> Triple("Nothing in $name", "File profiles here in Folders.", true)
+                                else -> Triple("No posts in $name", "Pull down to refresh.", false)
+                            }
+                            EmptyState(
+                                title = none.first,
+                                message = none.second,
+                                actionLabel = if (none.third) "Open Folders" else null,
+                                onAction = if (none.third) onOpenFolders else null,
+                                modifier = Modifier.fillParentMaxHeight(0.7f).animateItem()
+                            )
+                        }
+                    }
+
                     if (allRead) {
                         item(key = "allRead") {
                             AllReadState(
@@ -486,7 +527,7 @@ fun TimelineScreen(
                         }
                     }
 
-                    items(state.posts, key = { it.id }) { post ->
+                    items(state.posts, key = { feedItemKey(state.folder.orEmpty(), it.id) }) { post ->
                         // A post holding a muted word is one folded row until Show, as Bluesky's PostHider swaps a post
                         // for its cause and a button (https://raw.githubusercontent.com/bluesky-social/social-app/main/src/components/moderation/PostHider.tsx#PostHider).
                         // not ported: PostHider's blur, label and appeal paths (only the muted word cause exists here)
@@ -510,6 +551,7 @@ fun TimelineScreen(
                             onDownload = { downloader.download(it, post.authorHandle, post.permalink) },
                             showStats = settings.showCounts,
                             unread = read.isUnread(post.id),
+                            onOpenProfile = onOpenProfile,
                             onOpenMedia = { index -> viewing = post to index },
                             // Posts arrive and merge while the list is on screen. Animating placement means a card
                             // slides into its row instead of teleporting (MTGA's TimelineScreen).
@@ -535,9 +577,10 @@ fun TimelineScreen(
                 visible = scrolled || above > 0,
                 icon = LinkedOutIcons.ArrowUp,
                 onClick = { scope.launch { listState.animateScrollToItem(0) } },
+                // Centred over the cards, in either thumb's reach (requests.md point 61).
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp + LocalReadableInset.current, bottom = 16.dp + navigationBarBottom()),
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 16.dp + navigationBarBottom()),
                 text = if (above > 0) pluralStringResource(R.plurals.new_above, above, above) else null,
                 label = if (above > 0) pluralStringResource(R.plurals.new_above_label, above, above) else "Back to the top"
             )
@@ -564,7 +607,7 @@ private fun TimelineFooter(state: TimelineUiState, onLoadMore: () -> Unit, modif
         else -> FooterKind.End
     }
     Box(
-        modifier = modifier.fillMaxWidth().animateContentSize().padding(24.dp),
+        modifier = modifier.fillMaxWidth().animateContentSize(),
         contentAlignment = Alignment.Center
     ) {
         AnimatedContent(
@@ -576,29 +619,37 @@ private fun TimelineFooter(state: TimelineUiState, onLoadMore: () -> Unit, modif
             label = "timelineFooter"
         ) { shown ->
             when (shown) {
-                FooterKind.Loading -> LoadingMark(size = 28.dp)
-                FooterKind.Failed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        "Couldn't load older posts. The server is busy, " +
-                            "which usually clears in a minute.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                    BoldButton(onClick = onLoadMore) { Text("Try again") }
+                // The end of a list says nothing and takes no room; the three other states share one height (a mark, a
+                // failure with its button, the button), so the list does not jump between them (Frontr's TimelineFooter).
+                FooterKind.End -> Spacer(Modifier.height(0.dp))
+                else -> Box(Modifier.fillMaxWidth().heightIn(min = FOOTER_HEIGHT).padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                    when (shown) {
+                        FooterKind.Loading -> LoadingMark(size = 28.dp)
+                        FooterKind.Failed -> Column(
+                            Modifier.padding(horizontal = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                "Older posts did not load",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                            BoldButton(onClick = onLoadMore) { Text("Try again") }
+                        }
+                        else -> BoldButton(onClick = onLoadMore) { Text("Load older posts") }
+                    }
                 }
-                FooterKind.More -> BoldButton(onClick = onLoadMore) { Text("Load older posts") }
-                FooterKind.End -> Text(
-                    "No older posts available.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }
 }
 
 private const val LOAD_MORE_THRESHOLD = 5
+
+/** The footer's one height while it shows something: the failure with its button is the tallest. */
+private val FOOTER_HEIGHT = 112.dp
 
 // The menu's third group, below Liked and Archived: one checkable row (GlassMenu.kt's CheckableDropdownMenuItem).
 // https://raw.githubusercontent.com/213YaZ786/LinkedOut/main/app/src/main/java/com/linkedout/app/feature/timeline/TimelineScreen.kt#TimelineScreen

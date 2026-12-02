@@ -56,6 +56,7 @@ import com.linkedout.app.ui.component.BoldButton
 import com.linkedout.app.ui.component.ErrorPanel
 import com.linkedout.app.ui.component.Zone
 import com.linkedout.app.ui.component.ZoneGap
+import com.linkedout.app.ui.component.PageGutter
 import com.linkedout.app.ui.icon.LinkedOutIcons
 import org.koin.androidx.compose.koinViewModel
 
@@ -84,9 +85,10 @@ fun JobDetailScreen(
     // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/diagnostics/DiagnosticsScreen.kt#DiagnosticsScreen).
     // not ported: DiagnosticsScreen's other pieces (the instance cards, Add dialog, list update)
     // A page that fits does not fold it (pageCanScroll, read at each drag).
-    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#enterAlwaysScrollBehavior
+    // It returns only at the list's top, never over what is read (requests.md point 60).
+    // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#exitUntilCollapsedScrollBehavior
     val listState = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(canScroll = { pageCanScroll(listState) })
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { pageCanScroll(listState) })
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         // The page's ground is painted under the whole app, see MainActivity.
@@ -158,7 +160,7 @@ fun JobDetailScreen(
                 }
             }
             "Failed" -> item(key = "error") {
-                Column(Modifier.padding(horizontal = 12.dp, vertical = ZoneGap), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.padding(horizontal = PageGutter, vertical = ZoneGap), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.error?.let { ErrorPanel(error = it, onRetry = { viewModel.load(id, force = true) }) }
                     // The page itself may still open in a browser.
                     BoldButton(onClick = { LinkRouter.openOutside(context, JobsParser.jobUrl(id)) }, modifier = Modifier.fillMaxWidth()) {
@@ -193,7 +195,7 @@ private fun Head(
     // The company is a tap when its address is a page the app shows (a company, a school or a showcase page); the
     // page's kind rides with the handle, as Accounts opens a profile. Otherwise it stays plain text.
     val company = LinkedInLink.parse(detail.companyUrl) as? LinkedInLink.Company
-    Zone(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = ZoneGap)) {
+    Zone(Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = ZoneGap)) {
         Column(
             Modifier.padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -238,7 +240,7 @@ private fun Head(
 
 @Composable
 private fun Criteria(criteria: List<Pair<String, String>>) {
-    Zone(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = ZoneGap)) {
+    Zone(Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = ZoneGap)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             criteria.forEach { (label, value) ->
                 Column {
@@ -252,7 +254,7 @@ private fun Criteria(criteria: List<Pair<String, String>>) {
 
 @Composable
 private fun Description(text: String) {
-    Zone(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = ZoneGap)) {
+    Zone(Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = ZoneGap)) {
         SelectionContainer {
             Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
         }

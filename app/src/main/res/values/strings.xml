@@ -14,6 +14,10 @@
         <item quantity="one">%d file</item>
         <item quantity="other">%d files</item>
     </plurals>
+    <plurals name="search_saved_posts">
+        <item quantity="one">Search %1$s saved post</item>
+        <item quantity="other">Search %1$s saved posts</item>
+    </plurals>
     <plurals name="search_accounts">
         <item quantity="one">Search %d account</item>
         <item quantity="other">Search %d accounts</item>

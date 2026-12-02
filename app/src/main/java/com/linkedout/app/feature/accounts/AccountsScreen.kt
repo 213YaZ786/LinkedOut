@@ -8,6 +8,7 @@ import com.linkedout.app.ui.component.CleanLinkEffect
 import com.linkedout.app.ui.component.rememberHaptics
 import com.linkedout.app.ui.component.statusBarTop
 import com.linkedout.app.ui.component.EmptyZone
+import com.linkedout.app.ui.component.PageGutter
 import com.linkedout.app.ui.component.BoldButton
 import com.linkedout.app.ui.theme.zone
 import androidx.compose.foundation.layout.Box
@@ -290,9 +291,9 @@ fun AccountsScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 16.dp + LocalReadableInset.current,
+                start = PageGutter + LocalReadableInset.current,
                 top = statusBarTop(),
-                end = 16.dp + LocalReadableInset.current,
+                end = PageGutter + LocalReadableInset.current,
                 bottom = 16.dp + LocalDockPadding.current
             ),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -319,9 +320,10 @@ fun AccountsScreen(
                                     query = it
                                     notice = null
                                 },
-                                hints = listOf(
-                                    pluralStringResource(R.plurals.search_accounts_or_address, rows.size, rows.size),
-                                    pluralStringResource(R.plurals.search_accounts, rows.size, rows.size)
+                                // The folder shown is what is counted; an empty one never says "Search 0 accounts".
+                                hints = if (inFolder.isEmpty()) listOf("Profile address", "Profile name") else listOf(
+                                    pluralStringResource(R.plurals.search_accounts_or_address, inFolder.size, inFolder.size),
+                                    pluralStringResource(R.plurals.search_accounts, inFolder.size, inFolder.size)
                                 ),
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                                 keyboardActions = searchActions
@@ -439,6 +441,19 @@ fun AccountsScreen(
 
             if (rows.isEmpty() && trimmed.isEmpty()) {
                 item(key = "empty") { EmptyState(Modifier.animateItem().fillParentMaxHeight(0.7f)) }
+            } else if (folder != null && inFolder.isEmpty() && trimmed.isEmpty()) {
+                // Each state says its own words (requests.md point 58): nobody followed, or a folder with no profile.
+                // https://raw.githubusercontent.com/213YaZ786/LinkedOut/main/app/src/main/java/com/linkedout/app/feature/accounts/AccountsScreen.kt#AccountsScreen
+                // not ported: AccountsScreen (the screen is this file's own, only the folder's empty item is added)
+                item(key = "folder-empty") {
+                    EmptyZone(
+                        title = "Nothing in $folder",
+                        message = "File profiles here in Folders.",
+                        actionLabel = "Open Folders",
+                        onAction = onOpenFolders,
+                        modifier = Modifier.fillParentMaxHeight(0.7f)
+                    )
+                }
             }
         }
     }
@@ -655,11 +670,8 @@ private fun Hint(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun EmptyState(modifier: Modifier = Modifier) {
     EmptyZone(
-        // The line is the message, grey as in the picture, the accent title stays empty.
-        title = "",
-        message = "Nobody followed yet",
-        icon = LinkedOutIcons.Person,
-        iconShape = CircleShape,
+        title = "Nobody followed yet",
+        message = "Type a name or paste a profile link above.",
         modifier = modifier
     )
 }

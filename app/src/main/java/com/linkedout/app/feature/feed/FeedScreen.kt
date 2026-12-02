@@ -15,6 +15,9 @@ import com.linkedout.app.ui.component.GlassTarget
 import com.linkedout.app.ui.glass.glassZone
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.AnimatedVisibility
+import com.linkedout.app.ui.component.PageGutter
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -151,6 +154,7 @@ fun FeedScreen(
     kind: AccountKind = AccountKind.PERSON,
     onBack: () -> Unit,
     onOpenPost: (Post) -> Unit,
+    onOpenProfile: (String, AccountKind) -> Unit,
     viewModel: FeedViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -233,10 +237,11 @@ fun FeedScreen(
     val headerGone by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
     // Material's behaviour consumes every upward drag until its bar exists, so with no bar drawn the list never
     // scrolled and the bar never came. canScroll lets it handle scroll only once the bar is on screen.
-    // Ported from https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#enterAlwaysScrollBehavior
-    // and https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#EnterAlwaysScrollBehavior
+    // The bar leaves on the way down and comes back only once the header is in view again, never over what is read
+    // (requests.md point 60); it slides in as the header leaves instead of appearing at once.
+    // Ported from https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#exitUntilCollapsedScrollBehavior
     // not ported: flingAnimationSpec, snapAnimationSpec, isScrollingContentAtStart (the app keeps Material's defaults)
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(canScroll = { headerGone })
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { headerGone })
     CompositionLocalProvider(LocalInlinePlaying provides inline) {
         Scaffold(
             // The page's ground is painted under the whole app, see MainActivity.
@@ -244,7 +249,13 @@ fun FeedScreen(
             contentColor = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = {
-                if (headerGone) {
+                // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedVisibilitySamples.kt#AnimatedVisibilityWithBooleanVisibleParamNoReceiver
+                // not ported: animatedVisibilityWithBooleanVisibleParamNoReceiver (the sample's function; its AnimatedVisibility is used here, inline)
+                AnimatedVisibility(
+                    visible = headerGone,
+                    enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { -it },
+                    exit = fadeOut(tween(150))
+                ) {
                     FloatingTopBar(
                         scrollBehavior = scrollBehavior,
                         title = { BarTitle(name ?: "@$handle") }
@@ -326,7 +337,7 @@ fun FeedScreen(
                 state.error?.let {
                     item(key = "error") {
                         ErrorPanel(
-                            modifier = Modifier.padding(horizontal = LocalReadableInset.current).padding(horizontal = 12.dp, vertical = ZoneGap).animateItem(),
+                            modifier = Modifier.padding(horizontal = LocalReadableInset.current).padding(horizontal = PageGutter, vertical = ZoneGap).animateItem(),
                             error = it,
                             onRetry = viewModel::refresh
                         )
@@ -376,6 +387,8 @@ fun FeedScreen(
                         onOpenLink = { uriHandler.openUri(it) },
                         onDownload = { downloader.download(it, post.authorHandle, post.permalink) },
                         showStats = settings.showCounts,
+                        // A profile's own posts do not open the profile already shown; a repost or a quote of someone else does.
+                        onOpenProfile = onOpenProfile.takeIf { !post.authorHandle.equals(handle, ignoreCase = true) },
                         onOpenMedia = { index -> viewing = post.media to index },
                         // Posts arrive and merge while the list is on screen: a card slides into its row, as MTGA's.
                         modifier = Modifier.padding(horizontal = LocalReadableInset.current).animateItem()
@@ -413,11 +426,8 @@ fun FeedScreen(
                                 FeedFooter.Retry, FeedFooter.More -> BoldButton(onClick = { viewModel.loadMore(manual = true) }) {
                                     Text(if (shown == FeedFooter.Retry) "Try again" else "Load older posts")
                                 }
-                                FeedFooter.End -> Text(
-                                    "No older posts available.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                // The end of a list says nothing (requests.md point 58).
+                                FeedFooter.End -> Spacer(Modifier.height(0.dp))
                             }
                         }
                     }
@@ -431,9 +441,10 @@ fun FeedScreen(
                     visible = scrolled,
                     icon = LinkedOutIcons.ArrowUp,
                     onClick = { scope.launch { listState.animateScrollToItem(0) } },
+                    // Centred over the cards, in either thumb's reach (requests.md point 61).
                     modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 16.dp + LocalReadableInset.current, bottom = 16.dp + navigationBarBottom())
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 16.dp + navigationBarBottom())
                 )
             }
         }

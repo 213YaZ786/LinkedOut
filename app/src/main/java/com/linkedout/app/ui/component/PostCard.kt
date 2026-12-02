@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -46,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import com.linkedout.app.core.media.rememberMediaSource
 import com.linkedout.app.data.repository.VideoSources
 import com.linkedout.app.core.model.CommunityNote
+import com.linkedout.app.core.model.AccountKind
 import com.linkedout.app.core.model.LinkCard
 import com.linkedout.app.core.model.MediaItem
 import com.linkedout.app.core.model.MediaType
@@ -81,6 +83,8 @@ fun PostCard(
     onOpenMedia: (index: Int) -> Unit = {},
     showStats: Boolean = true,
     unread: Boolean = false,
+    /** Opens the author (a person's profile, a company's page) from the name row and the photo; null leaves the header without a tap. */
+    onOpenProfile: ((String, AccountKind) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val compact = LocalDisplayPrefs.current.compact
@@ -91,7 +95,7 @@ fun PostCard(
     // in place, and again as the held copy without click handlers): [outer] places it, [clicks] is what the column
     // answers to. MTGA's third argument, the copy flag, only stops the avatar flying to the opened post, and
     // LinkedOut has no shared element, so it is not ported.
-    val zone: @Composable (Modifier, Modifier) -> Unit = { outer, clicks ->
+    val zone: @Composable (Modifier, Modifier, Boolean) -> Unit = { outer, clicks, copy ->
     Zone(
         modifier = outer
     ) {
@@ -104,7 +108,19 @@ fun PostCard(
             // LinkedIn's post: the avatar and the author in a header, then the text on the whole width of the card
             // (the layout validated on a mockup, 2026-11-07). X, Threads and Bluesky keep the text in the column
             // beside the avatar, which is what LinkedOut had.
+            // The photo and the name row are the author's tap target, as LinkedIn's own post (ported from PostDetailScreen's
+            // header, which opens the author the same way); combinedClickable keeps the long press of the card's menu.
+            // https://raw.githubusercontent.com/213YaZ786/LinkedOut/main/app/src/main/java/com/linkedout/app/feature/post/PostDetailScreen.kt#PostDetailScreen
+            val headerTap = if (onOpenProfile != null && !copy) {
+                Modifier
+                    .clip(ShapeDefaults.Large)
+                    .combinedClickable(
+                        onClick = { tap.tick(); onOpenProfile(post.authorHandle, post.authorKind) },
+                        onLongClick = actions::open
+                    )
+            } else Modifier
             Row(
+                modifier = headerTap,
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -152,13 +168,14 @@ fun PostCard(
         zone(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = ZoneGap)
+                .padding(horizontal = PageGutter, vertical = ZoneGap)
                 .then(actions.tracker),
-            Modifier.combinedClickable(onClick = { tap.tick(); onClick() }, onLongClick = actions::open)
+            Modifier.combinedClickable(onClick = { tap.tick(); onClick() }, onLongClick = actions::open),
+            false
         )
         // The copy plays no film of its own: the inline player stays in the card below it.
         PostActionsOverlay(actions) {
-            CompositionLocalProvider(LocalInlinePlaying provides null) { zone(Modifier.fillMaxWidth(), Modifier) }
+            CompositionLocalProvider(LocalInlinePlaying provides null) { zone(Modifier.fillMaxWidth(), Modifier, true) }
         }
     }
 }

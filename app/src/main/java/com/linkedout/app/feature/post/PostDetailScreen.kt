@@ -86,6 +86,7 @@ import com.linkedout.app.ui.component.QuoteBlock
 import com.linkedout.app.ui.component.InnerZoneShape
 import com.linkedout.app.ui.component.Zone
 import com.linkedout.app.ui.component.ZoneGap
+import com.linkedout.app.ui.component.PageGutter
 import com.linkedout.app.ui.component.compactCount
 import com.linkedout.app.ui.component.contextLine
 import com.linkedout.app.ui.icon.LinkedOutIcons
@@ -260,6 +261,7 @@ internal fun ConversationView(
             onOpenLink = { uriHandler.openUri(it) },
             onDownload = { downloader.download(it, item.authorHandle, item.permalink) },
             showStats = settings.showCounts,
+            onOpenProfile = onOpenProfile,
             onOpenMedia = { index -> viewing = item to index },
             modifier = modifier
         )
@@ -268,10 +270,11 @@ internal fun ConversationView(
     // Ported from MTGA's PostDetailScreen: the bar folds away going down and returns going up, the list full screen
     // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/post/PostDetailScreen.kt#PostDetailScreen).
     // The status and navigation bars are the list's own, the Scaffold takes none (the bar clears the status bar itself).
-    // A page that fits does not fold it (pageCanScroll, read at each drag).
-    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#enterAlwaysScrollBehavior
+    // A page that fits does not fold it (pageCanScroll, read at each drag); it returns only at the list's top, never over
+    // the comments (requests.md point 60).
+    // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#exitUntilCollapsedScrollBehavior
     val listState = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(canScroll = { pageCanScroll(listState) })
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { pageCanScroll(listState) })
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
@@ -419,7 +422,7 @@ private fun PostBody(
     Zone(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = ZoneGap)
+            .padding(horizontal = PageGutter, vertical = ZoneGap)
     ) {
         Column(
             modifier = Modifier

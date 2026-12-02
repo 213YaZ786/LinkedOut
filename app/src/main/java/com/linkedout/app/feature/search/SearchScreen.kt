@@ -47,6 +47,10 @@ import com.linkedout.app.core.model.Post
 import com.linkedout.app.data.settings.SettingsStore
 import com.linkedout.app.feature.media.MediaViewer
 import com.linkedout.app.ui.component.PostCard
+import com.linkedout.app.core.model.AccountKind
+import com.linkedout.app.R
+import com.linkedout.app.ui.component.PageGutter
+import androidx.compose.ui.res.pluralStringResource
 import com.linkedout.app.ui.icon.LinkedOutIcons
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -67,6 +71,7 @@ import androidx.compose.animation.shrinkHorizontally
 fun SearchScreen(
     onBack: () -> Unit,
     onOpenPost: (Post) -> Unit,
+    onOpenProfile: (String, AccountKind) -> Unit,
     viewModel: SearchViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -94,9 +99,10 @@ fun SearchScreen(
     // Ported from MTGA's DiagnosticsScreen: the bar folds away going down and returns going up, the list full screen
     // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/diagnostics/DiagnosticsScreen.kt#DiagnosticsScreen).
     // A page that fits does not fold it (pageCanScroll, read at each drag).
-    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#enterAlwaysScrollBehavior
+    // It returns only at the list's top, never over what is read (requests.md point 60).
+    // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#exitUntilCollapsedScrollBehavior
     val listState = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(canScroll = { pageCanScroll(listState) })
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { pageCanScroll(listState) })
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         // The page's ground is painted under the whole app, see MainActivity.
@@ -117,12 +123,18 @@ fun SearchScreen(
     ) { padding ->
         val hint = when {
             !state.loaded -> null
-            state.savedCount == 0 -> "Nothing saved yet. Posts you read are kept here and can be searched offline."
-            typed.isBlank() -> "Search through ${state.savedCount} posts saved on this phone, offline. " +
-                "Words can be in any order."
-            state.results.isEmpty() -> "No saved post matches."
+            state.savedCount == 0 -> "Nothing saved yet"
+            typed.isBlank() -> null
+            state.results.isEmpty() -> "No saved post matches"
             else -> null
         }
+        // The count of what is searched is in the field itself (requests.md point 58).
+        val placeholder = if (state.loaded && state.savedCount > 0) {
+            pluralStringResource(
+                R.plurals.search_saved_posts, state.savedCount,
+                java.text.NumberFormat.getIntegerInstance().format(state.savedCount)
+            )
+        } else "Search saved posts"
 
         LazyColumn(
             state = listState,
@@ -139,7 +151,7 @@ fun SearchScreen(
                 GlassSearchField(
                     value = typed,
                     onValueChange = viewModel::setQuery,
-                    placeholder = "Search saved posts",
+                    placeholder = placeholder,
                     // The Clear icon grows in and out with the field's end, so the field does not jump at the first letter.
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedVisibilitySamples.kt#AnimatedVisibilityWithBooleanVisibleParamNoReceiver
                     // not ported: AnimatedVisibilityWithBooleanVisibleParamNoReceiver (the sample's clickable Box toggling `visible`, its corner radius transition; the icon shows by the typed text)
@@ -163,7 +175,7 @@ fun SearchScreen(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                     focusRequester = focusRequester,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = PageGutter)
                 )
             }
 
@@ -194,7 +206,7 @@ fun SearchScreen(
                                 shown.first,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                                modifier = Modifier.padding(horizontal = PageGutter, vertical = 8.dp)
                             )
                         }
                     }
@@ -215,6 +227,10 @@ fun SearchScreen(
                     onOpenLink = { uriHandler.openUri(it) },
                     onDownload = { downloader.download(it, post.authorHandle, post.permalink) },
                     showStats = settings.showCounts,
+                    onOpenProfile = { handle, kind ->
+                        focus.clearFocus()
+                        onOpenProfile(handle, kind)
+                    },
                     onOpenMedia = { index -> viewing = post to index }
                 )
             }

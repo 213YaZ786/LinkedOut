@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import com.linkedout.app.ui.component.pageCanScroll
+import com.linkedout.app.ui.component.EmptyZone
+import com.linkedout.app.ui.component.PageGutter
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -81,9 +83,10 @@ fun DebugLogScreen(onBack: () -> Unit) {
     // Ported from MTGA's DiagnosticsScreen: the bar folds away going down and returns going up, the list full screen
     // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/diagnostics/DiagnosticsScreen.kt#DiagnosticsScreen).
     // A page that fits does not fold it (pageCanScroll, read at each drag).
-    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#enterAlwaysScrollBehavior
+    // It returns only at the list's top, never over what is read (requests.md point 60).
+    // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#exitUntilCollapsedScrollBehavior
     val listState = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(canScroll = { pageCanScroll(listState) })
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { pageCanScroll(listState) })
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         // The page's ground is painted under the whole app, see MainActivity.
@@ -104,19 +107,31 @@ fun DebugLogScreen(onBack: () -> Unit) {
         },
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->
+        // Nothing recorded: the state alone under the capsule, one title and one instruction (requests.md point 58).
+        // https://raw.githubusercontent.com/213YaZ786/LinkedOut/main/app/src/main/java/com/linkedout/app/feature/debug/DebugLogScreen.kt#DebugLogScreen
+        if (entries.isEmpty()) {
+            EmptyZone(
+                title = "Nothing recorded yet",
+                message = "Open a profile, then come back.",
+                modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = LocalReadableInset.current)
+            )
+            return@Scaffold
+        }
+        // One side gutter, PageGutter, set once here: the capsule, the row and the entries start on the same line
+        // (requests.md point 59).
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = LocalReadableInset.current,
-                end = LocalReadableInset.current,
+                start = PageGutter + LocalReadableInset.current,
+                end = PageGutter + LocalReadableInset.current,
                 bottom = 12.dp + navigationBarBottom()
             ).plus(padding),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item(key = "actions") {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 BoldButton(onClick = {
@@ -162,25 +177,15 @@ fun DebugLogScreen(onBack: () -> Unit) {
                     "Last page received: ${body.url}, ${body.text.length} characters.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.animateItem().padding(horizontal = 16.dp, vertical = 4.dp)
+                    modifier = Modifier.animateItem().padding(vertical = 4.dp)
                 )
                 }
             }
 
-            if (entries.isEmpty()) {
-                item(key = "empty") {
-                Text(
-                    "Nothing recorded yet. Open an account or scroll for older posts, then " +
-                        "come back here.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.animateItem().padding(horizontal = 24.dp, vertical = 24.dp)
-                )
-                }
-            } else {
+            run {
                     items(keyed, key = { it.first }) { (_, entry) ->
                         ZoneSurface(
-                            modifier = Modifier.animateItem().fillMaxWidth().padding(horizontal = 12.dp),
+                            modifier = Modifier.animateItem().fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surfaceContainer
                         ) {

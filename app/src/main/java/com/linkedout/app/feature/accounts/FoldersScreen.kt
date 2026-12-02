@@ -60,6 +60,7 @@ import com.linkedout.app.ui.component.TopActionSize
 import org.koin.compose.koinInject
 import com.linkedout.app.ui.component.Zone
 import com.linkedout.app.ui.component.ZoneGap
+import com.linkedout.app.ui.component.PageGutter
 import com.linkedout.app.ui.component.rememberHaptics
 import com.linkedout.app.ui.icon.LinkedOutIcons
 import org.koin.androidx.compose.koinViewModel
@@ -189,7 +190,7 @@ fun FoldersScreen(
                 modifier = Modifier
                     .animateItem()
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = ZoneGap)
+                    .padding(horizontal = PageGutter, vertical = ZoneGap)
             ) {
                 Column {
                     Row(
