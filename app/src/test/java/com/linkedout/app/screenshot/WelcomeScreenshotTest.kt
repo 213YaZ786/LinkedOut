@@ -49,6 +49,11 @@ class WelcomeScreenshotTest : ScreenshotBase() {
     @Test
     fun firstRun() = capture("welcome_first_run") { WelcomeContent(firstRun, reopened = false, onStart = {}) }
 
+    // "Glass effects" off: stock Material 3 (Suite U19); firstRun with ScreenshotBase's plain, as Frontr's
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/test/java/com/frontr/app/screenshot/WelcomeScreenshotTest.kt#firstRunPlain
+    @Test
+    fun firstRunPlain() = capture("welcome_first_run", plain = true) { WelcomeContent(firstRun, reopened = false, onStart = {}) }
+
     @Test
     fun allSet() = capture("welcome_all_set") { WelcomeContent(allSet, reopened = true, onStart = {}) }
 }

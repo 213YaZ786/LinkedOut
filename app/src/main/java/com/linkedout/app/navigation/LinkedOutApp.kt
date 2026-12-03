@@ -14,7 +14,6 @@ import com.linkedout.app.core.model.JobCard
 import com.linkedout.app.feature.jobs.JobDetailScreen
 import com.linkedout.app.feature.jobs.JobsScreen
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -216,16 +215,13 @@ private fun NavHostController.back() {
     popBackStack()
 }
 
-private const val ENTER_MS = 260
-private const val EXIT_MS = 180
-
 
 /**
  * How a screen arrives and leaves.
  *
  * The library's own default is a 700 ms cross fade, which is most of a second
  * of the old screen still being there after a back gesture, and reads as a
- * stuck app rather than as an animation. These are the Material durations: a
+ * stuck app rather than as an animation. These are the theme's springs: a
  * short slide with the fade, quicker on the way out than on the way in, and
  * the popped screen slides back out the side it came in from so the gesture
  * and the picture agree.
@@ -236,27 +232,32 @@ private fun LinkedOutNavHost(navController: NavHostController) {
     // Transparent: the page's ground, with its ambient light when glass is
     // on, is painted once under the whole app, see MainActivity.
     Scaffold(containerColor = Color.Transparent) { innerPadding ->
+        // The slides read the theme's spatial springs, the fades its effects springs, the way out on the fast ones
+        // (Suite U19, 2026-12-03), as FrontrApp's NavHost.
+        // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
+        // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/navigation/FrontrApp.kt#FrontrApp
+        val motionScheme = MaterialTheme.motionScheme
         NavHost(
             navController = navController,
             startDestination = Routes.MAIN,
             modifier = Modifier.fillMaxSize(),
             enterTransition = {
-                slideInHorizontally(tween(ENTER_MS)) { full -> full / 4 } +
-                    fadeIn(tween(ENTER_MS))
+                slideInHorizontally(motionScheme.defaultSpatialSpec()) { full -> full / 4 } +
+                    fadeIn(motionScheme.defaultEffectsSpec())
             },
             exitTransition = {
-                slideOutHorizontally(tween(EXIT_MS)) { full -> -full / 8 } +
-                    fadeOut(tween(EXIT_MS))
+                slideOutHorizontally(motionScheme.fastSpatialSpec()) { full -> -full / 8 } +
+                    fadeOut(motionScheme.fastEffectsSpec())
             },
             // No fade on the way back. A back gesture is seeked frame by frame
             // under the thumb, and a fade over a whole screen makes the
             // compositor render that screen into an off screen layer for every
             // one of those frames. A slide moves a layer that already exists.
             popEnterTransition = {
-                slideInHorizontally(tween(ENTER_MS)) { full -> -full / 8 }
+                slideInHorizontally(motionScheme.defaultSpatialSpec()) { full -> -full / 8 }
             },
             popExitTransition = {
-                slideOutHorizontally(tween(EXIT_MS)) { full -> full }
+                slideOutHorizontally(motionScheme.fastSpatialSpec()) { full -> full }
             }
         ) {
             composable(Routes.MAIN) {

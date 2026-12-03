@@ -3,7 +3,6 @@ package com.linkedout.app.feature.jobs
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import com.linkedout.app.ui.component.pageCanScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,7 +28,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,16 +40,16 @@ import com.linkedout.app.data.marks.SavedJobs
 import org.koin.compose.koinInject
 import com.linkedout.app.data.linkedin.JobsParser
 import com.linkedout.app.navigation.LocalReadableInset
-import com.linkedout.app.feature.BarAction
-import com.linkedout.app.ui.component.BarTitle
-import com.linkedout.app.ui.component.FloatingTopBar
-import com.linkedout.app.ui.component.plus
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.foundation.layout.WindowInsets
+import com.linkedout.app.ui.component.FloatingFrame
+import com.linkedout.app.ui.component.FloatingTop
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.remember
 import com.linkedout.app.ui.component.BoldButton
+import com.linkedout.app.ui.component.BoldIconButton
 import com.linkedout.app.ui.component.ErrorPanel
 import com.linkedout.app.ui.component.Zone
 import com.linkedout.app.ui.component.ZoneGap
@@ -76,62 +73,46 @@ fun JobDetailScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val saved by savedJobs.saved.collectAsState()
-    val context = LocalContext.current
     LaunchedEffect(id) { viewModel.load(id) }
     val offer = state.detail
     val kept = offer != null && saved.isSaved(offer.id)
+    JobDetailContent(
+        id = id,
+        state = state,
+        kept = kept,
+        onToggleSave = { if (offer != null) savedJobs.toggle(offer) },
+        onRetry = { viewModel.load(id, force = true) },
+        onOpenCompany = onOpenCompany
+    )
+}
 
-    // Ported from MTGA's DiagnosticsScreen: the bar folds away going down and returns going up, the list full screen
-    // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/diagnostics/DiagnosticsScreen.kt#DiagnosticsScreen).
-    // not ported: DiagnosticsScreen's other pieces (the instance cards, Add dialog, list update)
-    // A page that fits does not fold it (pageCanScroll, read at each drag).
-    // It returns only at the list's top, never over what is read (requests.md point 60).
-    // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#exitUntilCollapsedScrollBehavior
+/**
+ * [JobDetailScreen]'s page without its view model and saved offers store, as SearchContent beside SearchScreen, so the
+ * screenshot test draws the real screen. Ported from LinkedOut's own
+ * https://github.com/213YaZ786/LinkedOut/blob/main/app/src/main/java/com/linkedout/app/feature/jobs/JobDetailScreen.kt#JobDetailScreen
+ * "Offer" bare and pinned in FloatingFrame's top, the page scrolling under it and fading out (LinkedOut's
+ * SearchScreen.kt:139-144), from Frontr's
+ * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/search/SearchScreen.kt#SearchScreen
+ * No bar and no arrow: the system back leaves the page. Save left the bar for the offer's own row of actions (Head).
+ * not ported: SearchScreen (Frontr's search page: only its frame and pinned title are taken).
+ * not ported: JobDetailScreen's ScreenBanner and BannerAction (the bar is gone, the title is FloatingTop's).
+ */
+@Composable
+internal fun JobDetailContent(
+    id: String,
+    state: JobDetailUiState,
+    kept: Boolean,
+    onToggleSave: () -> Unit,
+    onRetry: () -> Unit,
+    onOpenCompany: (String, AccountKind) -> Unit
+) {
+    val context = LocalContext.current
     val listState = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { pageCanScroll(listState) })
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        // The page's ground is painted under the whole app, see MainActivity.
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        // The list owns the navigation bar in its content padding, the bar clears the status bar itself.
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            FloatingTopBar(
-                scrollBehavior = scrollBehavior,
-                title = { BarTitle("Offer") },
-                navigationIcon = { BarAction(LinkedOutIcons.ArrowBack, "Back", onBack) },
-                // Save on the trailing side, as Refresh on a profile and Share on a post: the bookmark in the
-                // accent while the offer is kept.
-                actions = {
-                    // The action fades and scales in once the offer exists, as ScrollUpButton does, and its tint goes
-                    // between the bar's colour and the accent instead of switching.
-                    // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedVisibilitySamples.kt#AnimatedVisibilityWithBooleanVisibleParamNoReceiver
-                    // not ported: animatedVisibilityWithBooleanVisibleParamNoReceiver (the sample's function: its clickable Box,
-                    // the visible toggle and the corner radius transition are the sample's own demo)
-                    // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedContentSamples.kt#SimpleAnimatedContentSample
-                    // not ported: simpleAnimatedContentSample, foo, bar, baz (the Save/Saved label has no text to cross:
-                    // BarAction's label is the icon's contentDescription, never drawn)
-                    val visible = offer != null
-                    val tint by animateColorAsState(
-                        if (kept) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-                        label = "savedTint"
-                    )
-                    AnimatedVisibility(
-                        visible = visible,
-                        enter = fadeIn() + scaleIn(initialScale = 0.8f),
-                        exit = fadeOut(animationSpec = tween(200)) + scaleOut(targetScale = 0.8f)
-                    ) {
-                        BarAction(
-                            icon = LinkedOutIcons.Bookmark,
-                            label = if (kept) "Saved" else "Save",
-                            onClick = { if (offer != null) savedJobs.toggle(offer) },
-                            tint = tint
-                        )
-                    }
-                }
-            )
-        }
+    FloatingFrame(
+        bottom = 24.dp + navigationBarBottom(),
+        scroll = listState,
+        softEdge = true,
+        top = { FloatingTop("Offer") }
     ) { padding ->
     // The loading mark, the failure and the offer cross, as the draft's "state" case.
     // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/CrossfadeSample.kt#CrossfadeSample
@@ -142,15 +123,16 @@ fun JobDetailScreen(
         state.detail == null -> "Failed"
         else -> "Offer"
     }
-    Crossfade(targetState = screen, animationSpec = tween(200)) { contentState ->
+    Crossfade(targetState = screen, animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()) { contentState ->
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = LocalReadableInset.current,
             end = LocalReadableInset.current,
-            bottom = 24.dp + navigationBarBottom()
-        ).plus(padding)
+            top = padding.calculateTopPadding(),
+            bottom = padding.calculateBottomPadding()
+        )
     ) {
         val detail = state.detail
         when (contentState) {
@@ -161,7 +143,7 @@ fun JobDetailScreen(
             }
             "Failed" -> item(key = "error") {
                 Column(Modifier.padding(horizontal = PageGutter, vertical = ZoneGap), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    state.error?.let { ErrorPanel(error = it, onRetry = { viewModel.load(id, force = true) }) }
+                    state.error?.let { ErrorPanel(error = it, onRetry = onRetry) }
                     // The page itself may still open in a browser.
                     BoldButton(onClick = { LinkRouter.openOutside(context, JobsParser.jobUrl(id)) }, modifier = Modifier.fillMaxWidth()) {
                         Text("Open on LinkedIn")
@@ -173,7 +155,9 @@ fun JobDetailScreen(
                 item(key = "head") {
                     Head(
                         detail,
+                        kept = kept,
                         onApply = { LinkRouter.openOutside(context, detail.url) },
+                        onToggleSave = onToggleSave,
                         onOpenCompany = onOpenCompany
                     )
                 }
@@ -186,10 +170,13 @@ fun JobDetailScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Head(
     detail: JobDetail,
+    kept: Boolean,
     onApply: () -> Unit,
+    onToggleSave: () -> Unit,
     onOpenCompany: (handle: String, kind: AccountKind) -> Unit
 ) {
     // The company is a tap when its address is a page the app shows (a company, a school or a showcase page); the
@@ -231,8 +218,37 @@ private fun Head(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
-            BoldButton(onClick = onApply, filled = true, modifier = Modifier.padding(top = 8.dp)) {
-                Text("View and apply on LinkedIn")
+            // One row of the offer's actions, as the post page's row of round actions (PostDetailScreen.kt:513-534):
+            // Apply, then Save, the bookmark that was in the bar, in the accent while the offer is kept. A flow, so Save
+            // drops under Apply at 200 % text or on a narrow phone instead of being cut.
+            FlowRow(
+                modifier = Modifier.padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) {
+                BoldButton(onClick = onApply, filled = true) {
+                    Text("View and apply on LinkedIn", textAlign = TextAlign.Center)
+                }
+                // Save fades and scales in as the offer arrives, as it did in the bar, and its tint goes between the
+                // button's colour and the accent instead of switching.
+                // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedVisibilitySamples.kt#AnimatedVisibilityWithBooleanVisibleParamNoReceiver
+                // not ported: animatedVisibilityWithBooleanVisibleParamNoReceiver (the sample's function: its clickable Box,
+                // the visible toggle and the corner radius transition are the sample's own demo)
+                val visible = remember { MutableTransitionState(false) }.apply { targetState = true }
+                AnimatedVisibility(
+                    visibleState = visible,
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleIn(initialScale = 0.8f),
+                    exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleOut(targetScale = 0.8f)
+                ) {
+                    BoldIconButton(onClick = onToggleSave) {
+                        val tint by animateColorAsState(
+                            if (kept) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                            label = "savedTint"
+                        )
+                        Icon(LinkedOutIcons.Bookmark, contentDescription = if (kept) "Saved" else "Save", tint = tint)
+                    }
+                }
             }
         }
     }

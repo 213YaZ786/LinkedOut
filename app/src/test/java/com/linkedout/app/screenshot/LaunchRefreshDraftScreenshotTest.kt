@@ -25,7 +25,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.linkedout.app.feature.settings.RefreshDialog
 import com.linkedout.app.feature.settings.SettingsIcons
+import androidx.compose.runtime.mutableStateOf
 import com.linkedout.app.ui.component.DialogPane
 import com.linkedout.app.ui.component.GlassSlider
 import com.linkedout.app.ui.component.QuietButton
@@ -57,9 +59,7 @@ import org.robolectric.annotation.GraphicsMode
  * not ported: SyncFrequency's stringId (plain text here), MANUAL's minutes -1 (Never takes the last stop),
  * setSyncFrequency's storage and schedulePeriodicRssSync (a draft keeps nothing, nothing runs in the background);
  * MTGA's own Stop enum (this app's SyncFrequency takes its place), its Share as Nitter and X links tiles (this app has
- * LinkedIn links only); ZoneAlertDialog's window and the capture's `window = true` (this base's capture draws the
- * activity only, a Dialog is a window of its own: the pane is DialogPane, as NameFieldDraftScreenshotTest draws its
- * dialogs, with ZoneAlertContent's 24 dp layout, over a scrim standing for the blurred screen)
+ * LinkedIn links only). The dialog is the app's own RefreshDialog in its window (capture's `window = true`), no copy.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -79,83 +79,36 @@ class LaunchRefreshDraftScreenshotTest : ScreenshotBase() {
         SettingsActionTile(
             id = "linkedInLinks", name = "LinkedIn links", title = "Open LinkedIn links in LinkedOut", icon = SettingsIcons.Link,
             value = "Off",
-            summary = "Off. Turn on \"Open supported links\" and add the linkedin.com " +
-                "links. Sharing a link to LinkedOut works either way."
+            summary = "Turn on Open supported links"
         )
     )
 
     @Test
     fun tile() = capture("launch_refresh_draft_tile") { Reading(SyncFrequency.EVERY_1_HOURS, open = false) }
 
+    // The dialog is a window of its own: the picture is the window's (ScreenshotBase's capture with window = true), as
+    // Frontr's LaunchRefreshDraftScreenshotTest draws it now.
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/test/java/com/frontr/app/screenshot/LaunchRefreshDraftScreenshotTest.kt#LaunchRefreshDraftScreenshotTest
     @Test
-    fun dialogOneHour() = capture("launch_refresh_draft_dialog_1h") { Reading(SyncFrequency.EVERY_1_HOURS, open = true) }
+    fun dialogOneHour() = capture("launch_refresh_draft_dialog_1h", window = true) { Reading(SyncFrequency.EVERY_1_HOURS, open = true) }
 
     @Test
-    fun dialogNever() = capture("launch_refresh_draft_dialog_never") { Reading(SyncFrequency.NEVER, open = true) }
+    fun dialogNever() = capture("launch_refresh_draft_dialog_never", window = true) { Reading(SyncFrequency.NEVER, open = true) }
 
     @Test
     fun edge() = captureEdge("launch_refresh_draft_tile") { Reading(SyncFrequency.EVERY_1_HOURS, open = false) }
 
-    // The Reading section, and over it the dialog a tap on the tile opens.
+    // The Reading section, and over it the app's own dialog a tap on the tile opens (SettingsScreen.kt's RefreshDialog);
+    // the slider moves the stop it shows.
     @Composable
-    private fun Reading(stop: SyncFrequency, open: Boolean) {
-        Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxWidth().statusBarsPadding()) {
-                SettingsSectionTitle("Reading")
-                SettingsTileGrid(tiles(stop)) {}
-            }
-            if (open) {
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)), contentAlignment = Alignment.Center) {
-                    RefreshDialog(stop)
-                }
-            }
+    private fun Reading(start: SyncFrequency, open: Boolean) {
+        Column(Modifier.fillMaxWidth().statusBarsPadding()) {
+            SettingsSectionTitle("Reading")
+            SettingsTileGrid(tiles(start))
+        }
+        if (open) {
+            var stop by remember { mutableStateOf(start) }
+            RefreshDialog(selected = stop, onPick = { stop = it }, onDismiss = {})
         }
     }
 }
-
-/**
- * ZoneAlertDialog's frame without its window: DialogPane, the title, a centred text and its one button; the slider is the
- * choice. The width is the dialog's 280 to 560 dp. Shared by the two drafts of points 40 and 41.
- */
-@Composable
-internal fun RefreshDialogPane(start: SyncFrequency) {
-    var index by remember { mutableFloatStateOf(start.ordinal.toFloat()) }
-    val stops = SyncFrequency.entries
-    val current = stops[index.toInt().coerceIn(0, stops.lastIndex)]
-    Box(Modifier.widthIn(min = 280.dp, max = 560.dp).padding(horizontal = 16.dp)) {
-        DialogPane {
-            Column(Modifier.padding(24.dp)) {
-                Box(Modifier.padding(bottom = 16.dp).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                    Text("Refresh at launch", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-                }
-                // ZoneAlertContent's text slot: bodyMedium merged in, text centred.
-                ProvideTextStyle(LocalTextStyle.current.merge(MaterialTheme.typography.bodyMedium).copy(textAlign = TextAlign.Center)) {
-                    Column(
-                        Modifier.padding(bottom = 24.dp).fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            current.line,
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        GlassSlider(
-                            value = index,
-                            onValueChange = { index = it },
-                            valueRange = 0f..(stops.size - 1).toFloat(),
-                            steps = stops.size - 2,
-                            modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
-                        )
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.weight(1f), propagateMinConstraints = true) { QuietButton(onClick = {}) { Text("Done") } }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RefreshDialog(stop: SyncFrequency) = RefreshDialogPane(stop)

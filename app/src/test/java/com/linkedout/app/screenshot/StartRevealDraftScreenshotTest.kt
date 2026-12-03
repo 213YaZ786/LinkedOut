@@ -54,7 +54,7 @@ import com.linkedout.app.core.model.Post
 import com.linkedout.app.core.model.PostStats
 import com.linkedout.app.di.appModule
 import com.linkedout.app.feature.settings.SettingsIcons
-import com.linkedout.app.feature.welcome.StartCookie
+import com.linkedout.app.ui.component.StartCookie
 import com.linkedout.app.navigation.LocalReadableInset
 import com.linkedout.app.ui.component.AppBarWithSearch
 import com.linkedout.app.ui.component.FolderSwitch
@@ -89,7 +89,7 @@ import kotlin.math.roundToInt
  * instant, each frame captured with captureToImage, frames side by side with their time): 0, 150, 350, 600, 900, 1250,
  * 1750 ms, phone size, start_reveal_draft_light.png and start_reveal_draft_dark.png, and one full size frame at 600 ms,
  * start_reveal_draft_detail_light.png. The guide (WelcomeOpeningDraftScreenshotTest's layout: the mark, one line, the four
- * tiles, the 80 dp Start cookie, here the app's own StartCookie) lies over Home's feed (the capsule of
+ * tiles, the 80 dp Start cookie, here the kit's StartCookie) lies over Home's feed (the capsule of
  * TopCapsuleDraftScreenshotTest and HomeTopDraftScreenshotTest's cards); the hole cut in the guide is centred on the Start
  * cookie and grows with the first ripple, Home shows through it.
  *
@@ -319,7 +319,7 @@ class StartRevealDraftScreenshotTest : ScreenshotBase() {
         }
     }
 
-    // WelcomeOpeningDraftScreenshotTest's WelcomeOpeningDraft (private to that file) with the app's own StartCookie, on the
+    // WelcomeOpeningDraftScreenshotTest's WelcomeOpeningDraft (private to that file) with the kit's StartCookie, on the
     // page's ground, reporting the cookie's centre.
     @Composable
     private fun Guide(onStartCentre: (androidx.compose.ui.geometry.Offset) -> Unit) {
@@ -342,7 +342,7 @@ class StartRevealDraftScreenshotTest : ScreenshotBase() {
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
                 Spacer(Modifier.height(24.dp))
-                SetupTileGrid(tiles) {}
+                SetupTileGrid(tiles)
                 Spacer(Modifier.height(40.dp))
                 StartCookie(
                     description = "Start",

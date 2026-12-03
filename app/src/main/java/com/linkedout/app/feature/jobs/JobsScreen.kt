@@ -6,7 +6,6 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -26,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import com.linkedout.app.ui.component.pageCanScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -41,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -70,14 +67,9 @@ import com.linkedout.app.ui.component.SubmenuHeader
 import com.linkedout.app.ui.component.ValueMenuItem
 import com.linkedout.app.ui.component.ErrorPanel
 import com.linkedout.app.ui.component.LocalDockPadding
-import com.linkedout.app.ui.component.BarTitle
-import com.linkedout.app.ui.component.FloatingTopBar
-import com.linkedout.app.ui.component.plus
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.foundation.layout.WindowInsets
+import com.linkedout.app.ui.component.FloatingFrame
+import com.linkedout.app.ui.component.FloatingTop
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Scaffold
 import com.linkedout.app.ui.component.Zone
 import com.linkedout.app.ui.component.ZoneGap
 import com.linkedout.app.ui.icon.LinkedOutIcons
@@ -94,22 +86,55 @@ import java.time.format.FormatStyle
  * tap rather than on a scroll: every request here is shared with the profile
  * reads, which LinkedIn is quick to refuse.
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun JobsScreen(
     onOpenJob: (JobCard) -> Unit,
     viewModel: JobsViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val savedJobs: SavedJobs = koinInject()
+    val saved by savedJobs.saved.collectAsState()
+    JobsContent(
+        state = state,
+        saved = saved.jobs,
+        setKeywords = viewModel::setKeywords,
+        setLocation = viewModel::setLocation,
+        search = viewModel::search,
+        setFilters = viewModel::setFilters,
+        loadMore = viewModel::loadMore,
+        onOpenJob = onOpenJob
+    )
+}
+
+/**
+ * [JobsScreen]'s body without its view model and saved offers store, the view model's calls handed in under their own
+ * names, so the screenshot test draws the real screen, as SearchContent does. Ported from LinkedOut's own
+ * https://github.com/213YaZ786/LinkedOut/blob/main/app/src/main/java/com/linkedout/app/feature/jobs/JobsScreen.kt#JobsScreen
+ * "Jobs" bare and pinned in FloatingFrame's top, the page scrolling under it and fading out: no bar, no arrow (a tab),
+ * the frame and its top as LinkedOut's SearchScreen.kt:139-144, from Frontr's
+ * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/search/SearchScreen.kt#SearchScreen
+ * not ported: JobsScreen's Scaffold, FloatingTopBar, BarTitle and scrollBehavior (the bar is gone).
+ * not ported: SearchScreen (Frontr's search page: only its frame and pinned title are taken, the job search keeps its
+ * own pane, pills and cards).
+ */
+@Composable
+internal fun JobsContent(
+    state: JobsUiState,
+    saved: List<SavedJob>,
+    setKeywords: (String) -> Unit,
+    setLocation: (String) -> Unit,
+    search: () -> Unit,
+    setFilters: (JobFilters) -> Unit,
+    loadMore: () -> Unit,
+    onOpenJob: (JobCard) -> Unit
+) {
     val focus = LocalFocusManager.current
     // The saved offers are shown in place of the results until the Saved pill is tapped again or a search is made.
     var showSaved by rememberSaveable { mutableStateOf(false) }
-    val savedJobs: SavedJobs = koinInject()
-    val saved by savedJobs.saved.collectAsState()
-    val search = {
+    val searchAgain = {
         focus.clearFocus()
         showSaved = false
-        viewModel.search()
+        search()
     }
     // The menu edits a draft of the filters and applies it when it closes: each applied change is a request to LinkedIn,
     // and two toggles in a row must be one.
@@ -121,54 +146,49 @@ fun JobsScreen(
         submenu = null
         // A changed filter searches again, which brings the results back.
         if (draft != state.filters && state.searched != null) showSaved = false
-        viewModel.setFilters(draft)
+        setFilters(draft)
     }
 
-    // Ported from MTGA's DiagnosticsScreen: the bar folds away going down and returns going up, the list full screen
-    // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/diagnostics/DiagnosticsScreen.kt#DiagnosticsScreen).
-    // Jobs is a main tab: no Back, and no action, as its banner had none.
-    // A page that fits does not fold it (pageCanScroll, read at each drag).
-    // It returns only at the list's top, never over what is read (requests.md point 60).
-    // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#exitUntilCollapsedScrollBehavior
+    // Jobs is a main tab: no Back and no action, the title alone pinned at the top; the dock's room is the frame's
+    // bottom. Frontr's and LinkedOut's search page (SearchScreen.kt:139-144).
     val listState = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { pageCanScroll(listState) })
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        // The page's ground is painted under the whole app, see MainActivity.
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        // The list owns the dock's room in its content padding, the bar clears the status bar itself.
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = { FloatingTopBar(scrollBehavior = scrollBehavior, title = { BarTitle("Jobs") }) }
+    FloatingFrame(
+        bottom = LocalDockPadding.current + 16.dp,
+        scroll = listState,
+        softEdge = true,
+        top = { FloatingTop("Jobs") }
     ) { padding ->
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
+        // Horizontal padding rather than a narrower list, so a drag in
+        // the margins of a wide window scrolls too.
         contentPadding = PaddingValues(
             start = LocalReadableInset.current,
             end = LocalReadableInset.current,
-            bottom = LocalDockPadding.current + 16.dp
-        ).plus(padding)
+            top = padding.calculateTopPadding(),
+            bottom = padding.calculateBottomPadding()
+        )
     ) {
         item(key = "search") {
             Zone(Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = ZoneGap)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SearchField(
                         value = state.keywords,
-                        onValueChange = viewModel::setKeywords,
+                        onValueChange = setKeywords,
                         placeholder = "Job title, skill or company",
                         imeAction = ImeAction.Next,
                         onAction = { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) }
                     )
                     SearchField(
                         value = state.location,
-                        onValueChange = viewModel::setLocation,
+                        onValueChange = setLocation,
                         placeholder = "City, region or country",
                         imeAction = ImeAction.Search,
-                        onAction = search
+                        onAction = searchAgain
                     )
                     BoldButton(
-                        onClick = search,
+                        onClick = searchAgain,
                         filled = true,
                         enabled = state.keywords.isNotBlank() && !state.loading,
                         modifier = Modifier.fillMaxWidth()
@@ -259,7 +279,7 @@ fun JobsScreen(
             item(key = "error") {
                 ErrorPanel(
                     error = error,
-                    onRetry = if (state.cards.isEmpty()) viewModel::search else viewModel::loadMore,
+                    onRetry = if (state.cards.isEmpty()) search else loadMore,
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/samples/src/main/java/androidx/compose/foundation/samples/LazyDslSamples.kt#AnimateItemSample
                     // not ported: animateItemSample (the sample's function; its Add and Shuffle buttons and Text items are its own)
                     modifier = Modifier.padding(horizontal = PageGutter, vertical = ZoneGap).animateItem()
@@ -268,7 +288,7 @@ fun JobsScreen(
         }
 
         val screen = when {
-            showSaved -> if (saved.jobs.isEmpty()) JobsStatus.NoSaved else JobsStatus.Nothing
+            showSaved -> if (saved.isEmpty()) JobsStatus.NoSaved else JobsStatus.Nothing
             state.loading -> JobsStatus.Loading
             state.searched == null -> JobsStatus.Hint
             state.cards.isEmpty() && state.error == null -> JobsStatus.NoMatch
@@ -286,11 +306,9 @@ fun JobsScreen(
                         JobsStatus.Loading -> Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
                             LoadingMark(size = 96.dp)
                         }
-                        JobsStatus.Hint -> Hint(
-                            "Public offers from LinkedIn, read without an account. " +
-                                "What you search is sent to LinkedIn, as on its own site, and stays on this phone otherwise."
-                        )
-                        JobsStatus.NoMatch -> Hint("No offer matches. Fewer words or a wider place usually help.")
+                        // No hint line before a search: the field says what to type (the user, 2026-12-02).
+                        JobsStatus.Hint -> Unit
+                        JobsStatus.NoMatch -> Hint("No offer matches")
                     }
                 }
             }
@@ -305,7 +323,7 @@ fun JobsScreen(
         // not ported: "Filters, N" label animation (MenuPill, a kit file in ui/component, takes its label as a String)
         // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/samples/src/main/java/androidx/compose/foundation/samples/LazyDslSamples.kt#AnimateItemSample
         // not ported: animateItemSample (the sample's function; its Add and Shuffle buttons and Text items are its own)
-        items(if (showSaved) saved.jobs.map(SavedJob::toCard) else state.cards, key = { it.id }) { card ->
+        items(if (showSaved) saved.map(SavedJob::toCard) else state.cards, key = { it.id }) { card ->
             JobCardZone(card = card, onClick = { onOpenJob(card) }, modifier = Modifier.animateItem())
         }
 
@@ -329,7 +347,7 @@ fun JobsScreen(
                         JobsFooter.Loading -> LoadingMark(size = 96.dp)
                         // The end of a list says nothing (requests.md point 58).
                         JobsFooter.End -> Spacer(Modifier.height(0.dp))
-                        JobsFooter.More -> BoldButton(onClick = viewModel::loadMore) { Text("More offers") }
+                        JobsFooter.More -> BoldButton(onClick = loadMore) { Text("More offers") }
                     }
                   }
                 }
@@ -347,11 +365,17 @@ private enum class JobsStatus { Nothing, Loading, Hint, NoMatch, NoSaved }
 
 private enum class JobsFooter { Loading, More, End }
 
-// The swap the draft shows: the old content out in 90 ms, the new one in after it, never clipped while the size changes
-// (the height itself follows animateContentSize on the Box around).
-private fun <ContentState> jobsFadeThrough(): AnimatedContentTransitionScope<ContentState>.() -> ContentTransform = {
-    (fadeIn(tween(110, delayMillis = 90)) togetherWith fadeOut(tween(90)))
-        .using(SizeTransform(clip = false) { _, _ -> snap() })
+// The swap the draft shows: the old content out on the theme's fast effects spring, the new one in on its default
+// effects spring (Suite U19, 2026-12-03), never clipped while the size changes (the height itself follows
+// animateContentSize on the Box around).
+// https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
+@Composable
+private fun <ContentState> jobsFadeThrough(): AnimatedContentTransitionScope<ContentState>.() -> ContentTransform {
+    val motionScheme = MaterialTheme.motionScheme
+    return {
+        (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec()))
+            .using(SizeTransform(clip = false) { _, _ -> snap() })
+    }
 }
 
 @Composable

@@ -62,8 +62,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.linkedout.app.R
+import com.linkedout.app.core.model.AccountKind
+import com.linkedout.app.core.model.Feed
 import com.linkedout.app.core.model.Post
 import com.linkedout.app.core.model.PostStats
+import com.linkedout.app.core.model.ProfileStats
+import com.linkedout.app.feature.feed.ProfileHeader
 import com.linkedout.app.di.appModule
 import com.linkedout.app.navigation.LocalReadableInset
 import com.linkedout.app.ui.component.Avatar
@@ -194,6 +198,44 @@ class ProfileHeaderLinkedOutDraftScreenshotTest : ScreenshotBase() {
         Box(Modifier.fillMaxSize()) {
             Screen(following = false, content = PersonContent)
             PullIndicator(fraction = 1f, refreshing = false, modifier = Modifier.align(Alignment.TopCenter).padding(top = statusBarTop()))
+        }
+    }
+
+    // A person's page, followed, "Glass effects" off: stock Material 3 (Suite U19), drawn by the app's own ProfileHeader
+    // (Follow as Material's outlined button) over its posts. Frontr's subPagePlain with ScreenshotBase's plain:
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/test/java/com/frontr/app/screenshot/UserPageScreenshotTest.kt#subPagePlain
+    @Test
+    fun profilePlain() = capture("profile_page", plain = true) {
+        val content = PersonContent
+        Column(Modifier.fillMaxSize()) {
+            ProfileHeader(
+                handle = content.handle,
+                name = content.name,
+                kind = AccountKind.PERSON,
+                feed = Feed(
+                    handle = content.handle,
+                    displayName = content.name,
+                    posts = posts(content),
+                    fetchedFromHost = "www.linkedin.com",
+                    fetchedAtMillis = now,
+                    bio = content.about,
+                    location = content.location,
+                    currentCompany = content.currentCompany,
+                    school = content.school,
+                    stats = ProfileStats(followers = 1_204),
+                    headline = content.headline
+                ),
+                isFollowing = true,
+                onToggleFollow = {},
+                onOpenAvatar = {},
+                onOpenBanner = {}
+            )
+            Column(
+                Modifier.padding(horizontal = LocalReadableInset.current),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                posts(content).forEach { PostCard(post = it, onClick = {}, onOpenLink = {}, onDownload = {}) }
+            }
         }
     }
 

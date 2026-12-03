@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -52,18 +51,15 @@ import com.linkedout.app.R
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.linkedout.app.feature.BarAction
 import com.linkedout.app.navigation.LocalReadableInset
-import com.linkedout.app.ui.component.BarTitle
 import com.linkedout.app.ui.component.EmptyZone
+import com.linkedout.app.ui.component.FloatingFrame
+import com.linkedout.app.ui.component.FloatingTop
+import com.linkedout.app.ui.component.navigationBarBottom
 import com.linkedout.app.ui.component.PageGutter
 import com.linkedout.app.ui.component.BoldButton
 import com.linkedout.app.ui.component.BoldIconButton
-import com.linkedout.app.ui.component.FloatingTopBar
 import com.linkedout.app.ui.component.QuietButton
-import com.linkedout.app.ui.component.plus
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.linkedout.app.ui.icon.LinkedOutIcons
 import org.koin.androidx.compose.koinViewModel
 
@@ -81,7 +77,6 @@ import org.koin.androidx.compose.koinViewModel
  * every file after a confirmation.
  * not ported: the manual saves note (LinkedOut has no saves made by hand, so every copy is the app's own)
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SavedMediaScreen(
     onBack: () -> Unit,
@@ -89,8 +84,39 @@ fun SavedMediaScreen(
     viewModel: SavedMediaViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    SavedMediaContent(
+        state = state,
+        onOpenPost = onOpenPost,
+        deletePost = viewModel::deletePost,
+        deleteAccount = viewModel::deleteAccount,
+        deleteAll = viewModel::deleteAll
+    )
+}
+
+/**
+ * [SavedMediaScreen]'s page without its view model, its deletes handed in under the view model's own names, as
+ * SearchContent beside SearchScreen, so the screenshot test draws the real screen. Ported from LinkedOut's own
+ * https://github.com/213YaZ786/LinkedOut/blob/main/app/src/main/java/com/linkedout/app/feature/storage/SavedMediaScreen.kt#SavedMediaScreen
+ * "Saved media" bare and pinned in FloatingFrame's top, the grid scrolling under it and fading out, as LinkedOut's
+ * SearchScreen.kt:139-144, from Frontr's
+ * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/search/SearchScreen.kt#SearchScreen
+ * No bar and no arrow: the system back leaves the page. The bar's Delete all is the grid's first row, in the error colour,
+ * there only while something is saved; its confirmation is unchanged.
+ * not ported: SearchScreen (Frontr's search page: only its frame and pinned title are taken).
+ */
+@Composable
+internal fun SavedMediaContent(
+    state: SavedMediaUiState,
+    onOpenPost: (postId: String, handle: String) -> Unit,
+    deletePost: (String) -> Unit,
+    deleteAccount: (String) -> Unit,
+    deleteAll: () -> Unit
+) {
     val context = LocalContext.current
     var confirmAll by remember { mutableStateOf(false) }
+    // Every fade and cross fade reads the theme's effects springs, the way out on the fast one (Suite U19, 2026-12-03).
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
+    val motionScheme = MaterialTheme.motionScheme
 
     // LinkedOut's previous screen, kept as it was: nothing else in the app clears the offline copies
     // (https://github.com/213YaZ786/LinkedOut/blob/main/app/src/main/java/com/linkedout/app/feature/storage/SavedMediaScreen.kt#L72-L95).
@@ -99,54 +125,24 @@ fun SavedMediaScreen(
             onDismissRequest = { confirmAll = false },
             refuseObscuredTaps = true,
             title = { Text("Delete every saved file?") },
-            text = {
-                Text(
-                    "The posts stay. Their pictures and videos are fetched again the next " +
-                        "time you look at them, or saved again on the next refresh."
-                )
-            },
+            text = { Text("The posts stay") },
             confirmButton = {
                 BoldButton(filled = true, onClick = {
                     confirmAll = false
-                    viewModel.deleteAll()
+                    deleteAll()
                 }) { Text("Delete") }
             },
             dismissButton = { QuietButton(onClick = { confirmAll = false }) { Text("Cancel") } }
         )
     }
 
-    // The bar folds away going down and returns going up, the grid full screen, as MTGA's SavedMediaScreen
-    // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/media/SavedMediaScreen.kt#SavedMediaScreen).
-    // The grid's state is made here: it stays at "cannot scroll" while no grid is drawn (pageCanScroll).
-    // It returns only at the grid's top, never over what is read (requests.md point 60).
-    // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#exitUntilCollapsedScrollBehavior
+    // The grid's state is made here, so the title's drag scrolls it from the first frame on.
     val gridState = rememberLazyGridState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { pageCanScroll(gridState) })
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        // The page's ground is painted under the whole app, see MainActivity.
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        topBar = {
-            FloatingTopBar(
-                scrollBehavior = scrollBehavior,
-                title = { BarTitle("Saved media") },
-                navigationIcon = { BarAction(LinkedOutIcons.ArrowBack, "Back", onBack) },
-                actions = {
-                    // Delete all fades and scales in once there is something to delete, as ScrollUpButton does.
-                    // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedVisibilitySamples.kt#AnimatedVisibilityWithBooleanVisibleParamNoReceiver
-                    // not ported: animatedVisibilityWithBooleanVisibleParamNoReceiver (the sample's function: its clickable Box,
-                    // the visible toggle and the corner radius transition are the sample's own demo)
-                    AnimatedVisibility(
-                        visible = state.rows.isNotEmpty(),
-                        enter = fadeIn() + scaleIn(initialScale = 0.8f),
-                        exit = fadeOut(animationSpec = tween(200)) + scaleOut(targetScale = 0.8f)
-                    ) {
-                        BarAction(LinkedOutIcons.Delete, "Delete all", { confirmAll = true })
-                    }
-                }
-            )
-        }
+    FloatingFrame(
+        bottom = navigationBarBottom(),
+        scroll = gridState,
+        softEdge = true,
+        top = { FloatingTop("Saved media") }
     ) { padding ->
         // The folder being read, the empty text and the grid cross, the draft's "state" case.
         // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/CrossfadeSample.kt#CrossfadeSample
@@ -157,7 +153,7 @@ fun SavedMediaScreen(
             state.loading -> "Reading"
             else -> "Nothing"
         }
-        Crossfade(targetState = screen, modifier = Modifier.fillMaxSize(), animationSpec = tween(200)) { contentState ->
+        Crossfade(targetState = screen, modifier = Modifier.fillMaxSize(), animationSpec = motionScheme.defaultEffectsSpec()) { contentState ->
             when (contentState) {
             "Reading" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
@@ -172,7 +168,7 @@ fun SavedMediaScreen(
             // https://raw.githubusercontent.com/213YaZ786/LinkedOut/main/app/src/main/java/com/linkedout/app/feature/storage/SavedMediaScreen.kt#SavedMediaScreen
             "Nothing" -> EmptyZone(
                 title = "Nothing saved yet",
-                message = "Turn on saving in Settings, Media.",
+                message = "Turn on saving in Settings, Media",
                 modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = LocalReadableInset.current)
             )
             else -> {
@@ -180,14 +176,36 @@ fun SavedMediaScreen(
                 state = gridState,
                 columns = GridCells.Adaptive(CELL_MIN),
                 modifier = Modifier.fillMaxSize(),
+                // Horizontal padding rather than a narrower grid, so a drag in
+                // the margins of a wide window scrolls too. One side gutter, PageGutter, set once here.
                 contentPadding = PaddingValues(
                     start = LocalReadableInset.current + PageGutter,
                     end = LocalReadableInset.current + PageGutter,
-                    bottom = 24.dp
-                ).plus(padding),
+                    top = padding.calculateTopPadding() + 8.dp,
+                    bottom = padding.calculateBottomPadding() + 24.dp
+                ),
                 horizontalArrangement = Arrangement.spacedBy(GAP),
                 verticalArrangement = Arrangement.spacedBy(GAP)
             ) {
+                // The bar's Delete all, the page's first row: the grid exists only while something is saved, so the
+                // button is there only then. In the error colour, its confirmation unchanged. LinkedOut's own row of the
+                // count, a full span item, as the "total" item below:
+                // https://github.com/213YaZ786/LinkedOut/blob/main/app/src/main/java/com/linkedout/app/feature/storage/SavedMediaScreen.kt#SavedMediaScreen
+                // not ported: SavedMediaScreen (the screen is this file's own, only its full span row is taken)
+                item(key = "deleteAll", span = { GridItemSpan(maxLineSpan) }, contentType = "deleteAll") {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        BoldButton(onClick = { confirmAll = true }) {
+                            Icon(LinkedOutIcons.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                            Text(
+                                "Delete all",
+                                color = MaterialTheme.colorScheme.error,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
+                        }
+                    }
+                }
+
                 item(key = "total", span = { GridItemSpan(maxLineSpan) }, contentType = "total") {
                     Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
                         // The count and the size cross through nothing when they change, the draft's "pill" case.
@@ -199,7 +217,7 @@ fun SavedMediaScreen(
                             modifier = Modifier.fillMaxWidth(),
                             contentAlignment = Alignment.Center,
                             transitionSpec = {
-                                (fadeIn(tween(110, delayMillis = 90)) togetherWith fadeOut(tween(90)))
+                                (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec()))
                                     .using(SizeTransform(clip = false))
                             }
                         ) { files ->
@@ -216,7 +234,7 @@ fun SavedMediaScreen(
                             modifier = Modifier.fillMaxWidth(),
                             contentAlignment = Alignment.Center,
                             transitionSpec = {
-                                (fadeIn(tween(110, delayMillis = 90)) togetherWith fadeOut(tween(90)))
+                                (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec()))
                                     .using(SizeTransform(clip = false))
                             }
                         ) { bytes ->
@@ -251,8 +269,8 @@ fun SavedMediaScreen(
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/samples/src/main/java/androidx/compose/foundation/samples/LazyDslSamples.kt#AnimateItemSample
                     // not ported: animateItemSample (the sample's function; its Add and Shuffle buttons and Text items are its own)
                     when (row) {
-                        is SavedHeader -> AccountHeader(row, { viewModel.deleteAccount(row.handle) }, Modifier.animateItem())
-                        is SavedPostBar -> PostBar(row, { onOpenPost(row.postId, row.handle) }, { viewModel.deletePost(row.postId) }, Modifier.animateItem())
+                        is SavedHeader -> AccountHeader(row, { deleteAccount(row.handle) }, Modifier.animateItem())
+                        is SavedPostBar -> PostBar(row, { onOpenPost(row.postId, row.handle) }, { deletePost(row.postId) }, Modifier.animateItem())
                         is SavedCell -> Cell(row, { onOpenPost(row.postId, row.handle) }, Modifier.animateItem())
                     }
                 }

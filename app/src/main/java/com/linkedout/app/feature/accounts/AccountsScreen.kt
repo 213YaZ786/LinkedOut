@@ -78,7 +78,6 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -211,7 +210,7 @@ fun AccountsScreen(
         onUnreadable = {
             openWhenClean = false
             haptics.reject()
-            notice = "Google did not say where this link leads. Open it and copy the page address."
+            notice = "Can't tell where this link leads"
         }
     )
 
@@ -233,7 +232,7 @@ fun AccountsScreen(
         val text = PastedText.query(clip) { "linkedin.com/" in it || "lnkd.in/" in it }
         if (text.isEmpty()) {
             haptics.reject()
-            notice = "Nothing to paste. Open a profile in your browser and copy its address."
+            notice = "Nothing to paste"
             return
         }
         notice = null
@@ -270,8 +269,12 @@ fun AccountsScreen(
     val fieldActions: @Composable () -> Unit = {
         AnimatedVisibility(
             visible = query.isNotEmpty(),
-            enter = fadeIn(tween(200)) + expandHorizontally(tween(200)),
-            exit = fadeOut(tween(200)) + shrinkHorizontally(tween(200))
+            // The fade on the theme's default effects spring, the width on its default spatial spring (Suite U19).
+            // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
+            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                expandHorizontally(MaterialTheme.motionScheme.defaultSpatialSpec()),
+            exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                shrinkHorizontally(MaterialTheme.motionScheme.defaultSpatialSpec())
         ) {
             BoldIconButton(onClick = {
                 query = ""
@@ -448,7 +451,7 @@ fun AccountsScreen(
                 item(key = "folder-empty") {
                     EmptyZone(
                         title = "Nothing in $folder",
-                        message = "File profiles here in Folders.",
+                        message = "File profiles here in Folders",
                         actionLabel = "Open Folders",
                         onAction = onOpenFolders,
                         modifier = Modifier.fillParentMaxHeight(0.7f)
@@ -537,8 +540,11 @@ private fun AccountCard(
                     }
                     AnimatedVisibility(
                         visible = row.unread > 0,
-                        enter = fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.6f),
-                        exit = fadeOut(tween(200)) + scaleOut(tween(200), targetScale = 0.6f)
+                        // The fade on the theme's default effects spring, the scale on its default spatial spring (Suite U19).
+                        enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                            scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec(), initialScale = 0.6f),
+                        exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                            scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec(), targetScale = 0.6f)
                     ) {
                         Box(Modifier.padding(top = 4.dp)) {
                             Box(
@@ -591,11 +597,17 @@ private fun AccountCard(
     }
 }
 
-// The fade through of a small piece that swaps: the old one out in 90 ms, the new one in after it, the size of the
-// piece glides and nothing is clipped. As the draft's filmstrip proposes.
+// The fade through of a small piece that swaps: the old one out on the theme's fast effects spring, the new one in on
+// its default effects spring (Suite U19, 2026-12-03), the size of the piece glides and nothing is clipped.
 // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedContentSamples.kt#SimpleAnimatedContentSample
-private fun <S> fadeThrough(): AnimatedContentTransitionScope<S>.() -> ContentTransform = {
-    (fadeIn(tween(110, delayMillis = 90)) togetherWith fadeOut(tween(90))).using(SizeTransform(clip = false))
+// https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
+@Composable
+private fun <S> fadeThrough(): AnimatedContentTransitionScope<S>.() -> ContentTransform {
+    val motionScheme = MaterialTheme.motionScheme
+    return {
+        (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec()))
+            .using(SizeTransform(clip = false))
+    }
 }
 
 @Composable
@@ -626,7 +638,7 @@ private fun CandidateCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    "linkedin.com/${kind.segment}/$handle, tap to read",
+                    "linkedin.com/${kind.segment}/$handle",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer
                 )
@@ -643,12 +655,11 @@ private fun CandidateCard(
 private fun explain(kind: QueryKind): String? = when (kind) {
     is QueryKind.Profile -> null
     QueryKind.Blank -> null
-    QueryKind.PostLink -> "That is a link to one post. Tap it outside the app to open it here."
-    QueryKind.ShortLink -> "A lnkd.in link hides where it goes. Open it once in a browser, " +
-        "then paste the address it lands on."
-    QueryKind.Unusable -> "No match, and that is not a LinkedIn address. There is no " +
-        "searchable handle, so use the part after /in/ or /company/ in the address, or paste " +
-        "the address itself. A person's or a company's name will not work."
+    // One line each, as Frontr's "Not a subreddit name":
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/accounts/AccountsScreen.kt#AccountsScreen
+    QueryKind.PostLink -> "A post link, not a profile"
+    QueryKind.ShortLink -> "Paste the address this link opens"
+    QueryKind.Unusable -> "Not a LinkedIn profile link"
 }
 
 @Composable
@@ -671,7 +682,7 @@ private fun Hint(text: String, modifier: Modifier = Modifier) {
 private fun EmptyState(modifier: Modifier = Modifier) {
     EmptyZone(
         title = "Nobody followed yet",
-        message = "Type a name or paste a profile link above.",
+        message = "Paste a profile link above",
         modifier = modifier
     )
 }

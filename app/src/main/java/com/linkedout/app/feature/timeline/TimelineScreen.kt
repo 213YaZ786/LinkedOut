@@ -6,7 +6,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -242,7 +241,10 @@ fun TimelineScreen(
                 viewModel.refresh()
             },
             onDismiss = { showFailures = false },
-            shape = ZoneShape
+            shape = ZoneShape,
+            // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/timeline/TimelineScreen.kt#TimelineScreen
+            item = "profile",
+            items = "profiles"
         )
     }
 
@@ -343,8 +345,14 @@ fun TimelineScreen(
     val alert: @Composable () -> Unit = {
         AnimatedVisibility(
             visible = somethingWrong,
-            enter = fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.6f) + expandHorizontally(tween(200)),
-            exit = fadeOut(tween(200)) + scaleOut(tween(200), targetScale = 0.6f) + shrinkHorizontally(tween(200))
+            // The fade on the theme's default effects spring, the scale and the room on its default spatial spring (Suite U19).
+            // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
+            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec(), initialScale = 0.6f) +
+                expandHorizontally(MaterialTheme.motionScheme.defaultSpatialSpec()),
+            exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec(), targetScale = 0.6f) +
+                shrinkHorizontally(MaterialTheme.motionScheme.defaultSpatialSpec())
         ) {
             BannerAction(
                 icon = LinkedOutIcons.Warning,
@@ -391,7 +399,7 @@ fun TimelineScreen(
             // middle of what is left under the banner rather than against it.
             EmptyState(
                 title = "Nothing followed yet",
-                message = "Find a few accounts and they will all appear here in one stream.",
+                message = "Follow profiles in Accounts",
                 actionLabel = "Open Accounts",
                 onAction = onOpenAccounts,
                 modifier = Modifier.weight(1f)
@@ -431,8 +439,7 @@ fun TimelineScreen(
                 item(key = "nothing") {
                     EmptyState(
                         title = "Nothing could be loaded",
-                        message = "None of the profiles you follow could be read just now. " +
-                            "Pull down to try again.",
+                        message = "Pull down to try again",
                         // Centred in what is left under the banner.
                         modifier = Modifier.fillParentMaxHeight(0.7f).animateItem()
                     )
@@ -502,11 +509,11 @@ fun TimelineScreen(
                         item(key = "folder-empty") {
                             val name = state.folder
                             val none = when {
-                                name == LIKED -> Triple("No liked posts", "Hold a post, then tap Like.", false)
-                                name == ARCHIVED -> Triple("No archived posts", "Hold a post, then tap Archive.", false)
-                                name == null -> Triple("No posts yet", "Pull down to refresh.", false)
-                                followed.none { it.folder == name } -> Triple("Nothing in $name", "File profiles here in Folders.", true)
-                                else -> Triple("No posts in $name", "Pull down to refresh.", false)
+                                name == LIKED -> Triple("No liked posts", "Hold a post, then Like", false)
+                                name == ARCHIVED -> Triple("No archived posts", "Hold a post, then Archive", false)
+                                name == null -> Triple("No posts yet", "Pull down to refresh", false)
+                                followed.none { it.folder == name } -> Triple("Nothing in $name", "File profiles here in Folders", true)
+                                else -> Triple("No posts in $name", "Pull down to refresh", false)
                             }
                             EmptyState(
                                 title = none.first,
@@ -600,6 +607,9 @@ private enum class FooterKind { Loading, Failed, More, End }
 // not ported: foo, bar, baz (the sample's own demo functions)
 @Composable
 private fun TimelineFooter(state: TimelineUiState, onLoadMore: () -> Unit, modifier: Modifier = Modifier) {
+    // The fades read the theme's expressive effects springs (Suite U19, 2026-12-03), as Frontr's TimelineFooter.
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
+    val motionScheme = MaterialTheme.motionScheme
     val kind = when {
         state.loadingMore -> FooterKind.Loading
         state.pagingFailed -> FooterKind.Failed
@@ -613,7 +623,7 @@ private fun TimelineFooter(state: TimelineUiState, onLoadMore: () -> Unit, modif
         AnimatedContent(
             targetState = kind,
             transitionSpec = {
-                (fadeIn(tween(110, delayMillis = 90)) togetherWith fadeOut(tween(90)))
+                (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec()))
                     .using(SizeTransform(clip = false) { _, _ -> snap() })
             },
             label = "timelineFooter"
@@ -668,7 +678,7 @@ internal fun HideReadGroup(checked: Boolean, onCheckedChange: (Boolean) -> Unit)
 internal fun AllReadState(onShowRead: () -> Unit, modifier: Modifier = Modifier) {
     EmptyState(
         title = "All read",
-        message = "Pull down to look for new posts.",
+        message = "Pull down to look for new posts",
         actionLabel = "Show read",
         onAction = onShowRead,
         modifier = modifier

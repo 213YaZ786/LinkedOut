@@ -10,7 +10,6 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -134,15 +133,9 @@ fun FoldersScreen(
             onDismissRequest = { deleting = null },
             refuseObscuredTaps = true,
             title = { Text("Delete $name?") },
-            text = {
-                Text(
-                    if (count == 0) {
-                        "Nothing is filed here."
-                    } else {
-                        "Its ${if (count == 1) "account goes" else "$count accounts go"} back " +
-                            "to ${FollowedAccount.MAIN}. Nothing is unfollowed."
-                    }
-                )
+            // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/accounts/FoldersScreen.kt#DeleteFolderDialog
+            text = if (count == 0) null else {
+                { Text("$count ${if (count == 1) "account goes" else "accounts go"} back to ${FollowedAccount.MAIN}") }
             },
             confirmButton = {
                 BoldButton(filled = true, onClick = {
@@ -241,7 +234,7 @@ fun FoldersScreen(
                         Column(Modifier.padding(bottom = 8.dp)) {
                             if (rows.isEmpty()) {
                                 Text(
-                                    "Follow an account first, then file it here.",
+                                    "Follow an account first, then file it here",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,
@@ -330,18 +323,25 @@ fun FoldersScreen(
     }
 }
 
-// A swap through nothing: the old content out first (90 ms), the new one in after it (110 ms, 90 ms later), never
-// clipped while the size changes (SizeTransform). Material 3's fade through, as AnimatedContent's sample swaps its states:
+// A swap through nothing: the old content out on the theme's fast effects spring, the new one in on its default effects
+// spring (Suite U19, 2026-12-03), never clipped while the size changes (SizeTransform). Material 3's fade through, as
+// AnimatedContent's sample swaps its states:
 // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedContentSamples.kt#SimpleAnimatedContentSample
+// https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
 // not ported: SimpleAnimatedContentSample's ContentState, Foo, Bar, Baz and their boxes (the states are the count, open and filed)
-private fun <S> fadeThrough(): AnimatedContentTransitionScope<S>.() -> ContentTransform = {
-    (fadeIn(tween(110, delayMillis = 90)) togetherWith fadeOut(tween(90))).using(SizeTransform(clip = false))
+@Composable
+private fun <S> fadeThrough(): AnimatedContentTransitionScope<S>.() -> ContentTransform {
+    val motionScheme = MaterialTheme.motionScheme
+    return {
+        (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec())).using(SizeTransform(clip = false))
+    }
 }
 
 // Ported from MTGA's NameDialog, which takes Android Files' New folder field:
 // https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/accounts/FoldersScreen.kt#NameDialog
+// Internal so NameFieldDraftScreenshotTest draws the real dialog, as Frontr's does.
 @Composable
-private fun NameDialog(
+internal fun NameDialog(
     title: String,
     initial: String,
     confirm: String,

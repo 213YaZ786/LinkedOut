@@ -104,34 +104,34 @@ class EmptyViewsDraftScreenshotTest : ScreenshotBase() {
     )
 
     @Test
-    fun liked() = capture("empty_views_liked_draft") { HomeEmpty("Liked", "No liked posts", "Hold a post, then tap Like.") }
+    fun liked() = capture("empty_views_liked_draft") { HomeEmpty("Liked", "No liked posts", "Hold a post, then Like") }
 
     @Test
-    fun likedEdge() = captureEdge("empty_views_liked_draft") { HomeEmpty("Liked", "No liked posts", "Hold a post, then tap Like.") }
+    fun likedEdge() = captureEdge("empty_views_liked_draft") { HomeEmpty("Liked", "No liked posts", "Hold a post, then Like") }
 
     @Test
-    fun archived() = capture("empty_views_archived_draft") { HomeEmpty("Archived", "No archived posts", "Hold a post, then tap Archive.") }
+    fun archived() = capture("empty_views_archived_draft") { HomeEmpty("Archived", "No archived posts", "Hold a post, then Archive") }
 
     @Test
-    fun archivedEdge() = captureEdge("empty_views_archived_draft") { HomeEmpty("Archived", "No archived posts", "Hold a post, then tap Archive.") }
+    fun archivedEdge() = captureEdge("empty_views_archived_draft") { HomeEmpty("Archived", "No archived posts", "Hold a post, then Archive") }
 
     @Test
-    fun folderNoAccounts() = capture("empty_views_folder_no_accounts_draft") { HomeEmpty("News", "Nothing in News", "File profiles here in Folders.", "Open Folders") }
+    fun folderNoAccounts() = capture("empty_views_folder_no_accounts_draft") { HomeEmpty("News", "Nothing in News", "File profiles here in Folders", "Open Folders") }
 
     @Test
-    fun folderNoAccountsEdge() = captureEdge("empty_views_folder_no_accounts_draft") { HomeEmpty("News", "Nothing in News", "File profiles here in Folders.", "Open Folders") }
+    fun folderNoAccountsEdge() = captureEdge("empty_views_folder_no_accounts_draft") { HomeEmpty("News", "Nothing in News", "File profiles here in Folders", "Open Folders") }
 
     @Test
-    fun folderNoPosts() = capture("empty_views_folder_no_posts_draft") { HomeEmpty("News", "No posts in News", "Pull down to refresh.") }
+    fun folderNoPosts() = capture("empty_views_folder_no_posts_draft") { HomeEmpty("News", "No posts in News", "Pull down to refresh") }
 
     @Test
-    fun folderNoPostsEdge() = captureEdge("empty_views_folder_no_posts_draft") { HomeEmpty("News", "No posts in News", "Pull down to refresh.") }
+    fun folderNoPostsEdge() = captureEdge("empty_views_folder_no_posts_draft") { HomeEmpty("News", "No posts in News", "Pull down to refresh") }
 
     @Test
-    fun allNone() = capture("empty_views_all_none_draft") { HomeEmpty("All", "No posts yet", "Pull down to refresh.") }
+    fun allNone() = capture("empty_views_all_none_draft") { HomeEmpty("All", "No posts yet", "Pull down to refresh") }
 
     @Test
-    fun allNoneEdge() = captureEdge("empty_views_all_none_draft") { HomeEmpty("All", "No posts yet", "Pull down to refresh.") }
+    fun allNoneEdge() = captureEdge("empty_views_all_none_draft") { HomeEmpty("All", "No posts yet", "Pull down to refresh") }
 
     @Test
     fun olderFailed() = capture("empty_views_older_failed_draft") { OlderFailed() }
@@ -160,10 +160,10 @@ class EmptyViewsDraftScreenshotTest : ScreenshotBase() {
     }
 
     @Test
-    fun accountsFolder() = capture("empty_views_accounts_folder_draft") { AccountsEmpty("News", "Nothing in News", "File profiles here in Folders.", "Open Folders") }
+    fun accountsFolder() = capture("empty_views_accounts_folder_draft") { AccountsEmpty("News", "Nothing in News", "File profiles here in Folders", "Open Folders") }
 
     @Test
-    fun accountsFolderEdge() = captureEdge("empty_views_accounts_folder_draft") { AccountsEmpty("News", "Nothing in News", "File profiles here in Folders.", "Open Folders") }
+    fun accountsFolderEdge() = captureEdge("empty_views_accounts_folder_draft") { AccountsEmpty("News", "Nothing in News", "File profiles here in Folders", "Open Folders") }
 
     @Test
     fun searchNone() = capture("empty_views_search_none_draft", interact = awaiting("Nothing saved yet")) {
@@ -307,27 +307,19 @@ class EmptyViewsDraftScreenshotTest : ScreenshotBase() {
 
     // Search: the bar with Back, the glass field, and under it one centred line when there is one.
     @Composable
+    // The real search page (point 68), not a copy: its placeholder carries the count and its line is its own hint, so
+    // [placeholder] and [line] only say which state is drawn (1,204 saved posts; a typed word with no match).
     private fun SearchEmpty(typed: String, placeholder: String, line: String?) {
-        Column(Modifier.fillMaxSize().systemBarsPadding()) {
-            FloatingTopBar(title = { BarTitle("Search") }, navigationIcon = { BackBox() })
-            Column(Modifier.padding(horizontal = 16.dp + LocalReadableInset.current), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                GlassSearchField(
-                    value = typed,
-                    onValueChange = {},
-                    placeholder = placeholder,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
-                )
-                if (line != null) {
-                    Text(
-                        line,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
+        com.linkedout.app.feature.search.SearchContent(
+            state = com.linkedout.app.feature.search.SearchUiState(query = typed, loaded = true, savedCount = 1_204),
+            typed = typed,
+            showCounts = true,
+            onQueryChange = {},
+            onOpenPost = {},
+            onOpenProfile = { _, _ -> },
+            onDownload = { _, _ -> },
+            focusRequest = false
+        )
     }
 
     // Saved media and Activity log: the floating bar with Back, then the state.

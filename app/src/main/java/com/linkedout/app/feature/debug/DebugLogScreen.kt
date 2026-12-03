@@ -1,12 +1,10 @@
 package com.linkedout.app.feature.debug
 
-import androidx.compose.ui.graphics.Color
-import com.linkedout.app.feature.BarAction
-import com.linkedout.app.ui.component.BarTitle
-import com.linkedout.app.ui.component.FloatingTopBar
-import com.linkedout.app.ui.component.plus
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import com.linkedout.app.ui.component.FloatingFrame
+import com.linkedout.app.ui.component.FloatingTop
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.linkedout.app.ui.component.navigationBarBottom
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,7 +56,7 @@ import androidx.compose.foundation.layout.WindowInsets
  * The point is that a bug report can carry evidence rather than a description.
  * Nothing here leaves the device unless you export it and send it yourself.
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DebugLogScreen(onBack: () -> Unit) {
     val log: RequestLog = koinInject()
@@ -80,59 +78,52 @@ fun DebugLogScreen(onBack: () -> Unit) {
         }.asReversed()
     }
 
-    // Ported from MTGA's DiagnosticsScreen: the bar folds away going down and returns going up, the list full screen
-    // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/diagnostics/DiagnosticsScreen.kt#DiagnosticsScreen).
-    // A page that fits does not fold it (pageCanScroll, read at each drag).
-    // It returns only at the list's top, never over what is read (requests.md point 60).
-    // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#exitUntilCollapsedScrollBehavior
+    // "Activity log" bare and pinned in FloatingFrame's top, the page scrolling under it and fading out, as LinkedOut's
+    // SearchScreen.kt:139-144, from Frontr's
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/search/SearchScreen.kt#SearchScreen
+    // No bar and no arrow: the system back leaves the page (onBack stays for the NavHost). The bar's Clear joined the
+    // page's first row of actions, last and in the error colour; the snackbar floats in the frame's overlay.
+    // not ported: SearchScreen's field, results, MediaViewer and focusRequester (the log has its own rows).
     val listState = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { pageCanScroll(listState) })
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        // The page's ground is painted under the whole app, see MainActivity.
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        // The NavHost's own Scaffold already stands clear of the status and
-        // navigation bars. A nested Scaffold applies them a second time, which
-        // is where the empty band above and below the content came from. The
-        // list below owns them once, in its content padding.
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            FloatingTopBar(
-                scrollBehavior = scrollBehavior,
-                title = { BarTitle("Activity log") },
-                navigationIcon = { BarAction(LinkedOutIcons.ArrowBack, "Back", onBack) },
-                actions = { BarAction(LinkedOutIcons.Delete, "Clear", log::clear) }
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbar) }
+    FloatingFrame(
+        bottom = navigationBarBottom(),
+        scroll = listState,
+        softEdge = true,
+        top = { FloatingTop("Activity log") },
+        // The Scaffold's snackbar slot went with the bar: the host floats at the bottom, above the navigation bar.
+        overlay = { SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = navigationBarBottom())) }
     ) { padding ->
-        // Nothing recorded: the state alone under the capsule, one title and one instruction (requests.md point 58).
+        // Nothing recorded: the state alone under the title, one title and one instruction (requests.md point 58).
         // https://raw.githubusercontent.com/213YaZ786/LinkedOut/main/app/src/main/java/com/linkedout/app/feature/debug/DebugLogScreen.kt#DebugLogScreen
         if (entries.isEmpty()) {
             EmptyZone(
                 title = "Nothing recorded yet",
-                message = "Open a profile, then come back.",
+                message = "Open a profile, then come back",
                 modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = LocalReadableInset.current)
             )
-            return@Scaffold
+            return@FloatingFrame
         }
-        // One side gutter, PageGutter, set once here: the capsule, the row and the entries start on the same line
-        // (requests.md point 59).
+        // One side gutter, PageGutter, set once here: the title's row, the actions and the entries start on the same
+        // line (requests.md point 59).
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
+            // Horizontal padding rather than a narrower list, so a drag in
+            // the margins of a wide window scrolls too.
             contentPadding = PaddingValues(
                 start = PageGutter + LocalReadableInset.current,
                 end = PageGutter + LocalReadableInset.current,
-                bottom = 12.dp + navigationBarBottom()
-            ).plus(padding),
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = padding.calculateBottomPadding() + 12.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item(key = "actions") {
-            Row(
+            // A flow, centred, so the four buttons wrap at 200 % text or on a narrow phone instead of being cut.
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 BoldButton(onClick = {
                     clipboard.setText(AnnotatedString(log.render()))
@@ -164,6 +155,9 @@ fun DebugLogScreen(onBack: () -> Unit) {
                         }
                     }) { Text("Save page") }
                 }
+
+                // The bar's Clear, last in the row and in the error colour: it empties the log at once.
+                BoldButton(onClick = log::clear) { Text("Clear", color = MaterialTheme.colorScheme.error) }
             }
             }
 
@@ -174,7 +168,7 @@ fun DebugLogScreen(onBack: () -> Unit) {
             lastBody?.let { body ->
                 item(key = "lastpage") {
                 Text(
-                    "Last page received: ${body.url}, ${body.text.length} characters.",
+                    "Last page received: ${body.url}, ${body.text.length} characters",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.animateItem().padding(vertical = 4.dp)

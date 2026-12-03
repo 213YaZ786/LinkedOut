@@ -1,22 +1,17 @@
 package com.linkedout.app.ui.component
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.linkedout.app.core.common.AppError
 import com.linkedout.app.core.common.ErrorAction
 import com.linkedout.app.core.common.present
 
 /**
- * The visible half of the error taxonomy. Every failure gets a name, an
- * explanation and the one action that helps, instead of a shrug.
+ * The visible half of the error taxonomy: the failure's name and, when there is one, its one line, drawn as an empty
+ * state is: no zone around the words, centred on the page, Try again under them, the only thing tapped (the user,
+ * 2026-12-02: a zone only for what is tapped). The caller decides the height, as for EmptyZone: fillParentMaxHeight
+ * in a lazy list with nothing under it, its own height above a list.
+ * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/ui/component/ErrorPanel.kt#ErrorPanel
  */
 @Composable
 fun ErrorPanel(
@@ -25,22 +20,18 @@ fun ErrorPanel(
     modifier: Modifier = Modifier
 ) {
     val presentation = error.present()
-
-    Zone(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(presentation.headline, style = MaterialTheme.typography.titleMedium)
-            Text(
-                presentation.explanation,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            when (presentation.action) {
-                ErrorAction.RETRY -> BoldButton(onClick = onRetry) { Text("Try again") }
-                ErrorAction.NONE -> Unit
-            }
-        }
+    // The activity log is for reporting a problem, kept in Settings; here the one thing to do is try again.
+    val retry = when (presentation.action) {
+        ErrorAction.RETRY, ErrorAction.OPEN_LOG -> true
+        ErrorAction.NONE -> false
     }
+    EmptyZone(
+        title = presentation.headline,
+        // An empty explanation draws nothing (EmptyZone's message): no blank line, no gap.
+        message = presentation.explanation,
+        modifier = modifier,
+        icon = null,
+        actionLabel = if (retry) "Try again" else null,
+        onAction = if (retry) onRetry else null
+    )
 }

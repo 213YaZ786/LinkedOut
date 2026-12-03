@@ -20,7 +20,10 @@ android {
     // resizability limits (LinkedOut sets none). Widgets, contacts, SMS, Bluetooth,
     // local network, native code loading and reflection on MessageQueue or
     // static final fields are not used.
-    compileSdk = 37
+    // Compose 1.13 and Material 3 1.5 need API 37.1 or newer: AGP 9's compileSdk spec with its minor level.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "com.linkedout.app"

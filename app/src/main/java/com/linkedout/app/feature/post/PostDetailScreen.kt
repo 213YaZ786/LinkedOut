@@ -1,18 +1,17 @@
 package com.linkedout.app.feature.post
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.ui.graphics.Color
-import com.linkedout.app.feature.BarAction
-import com.linkedout.app.ui.component.BarTitle
-import com.linkedout.app.ui.component.FloatingTopBar
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.Icon
+import com.linkedout.app.feature.settings.SettingsIcons
+import com.linkedout.app.ui.component.BoldIconButton
+import com.linkedout.app.ui.component.FloatingFrame
+import com.linkedout.app.ui.component.StatsRow
 import com.linkedout.app.ui.component.plus
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.linkedout.app.ui.component.navigationBarBottom
 import com.linkedout.app.ui.component.RejectOnFailure
@@ -29,7 +28,6 @@ import com.linkedout.app.core.common.AppError
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
-import com.linkedout.app.ui.component.pageCanScroll
 import androidx.compose.foundation.layout.size
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -48,7 +46,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,8 +81,6 @@ import com.linkedout.app.ui.component.PollBlock
 import com.linkedout.app.ui.component.MediaBlock
 import com.linkedout.app.ui.component.QuoteBlock
 import com.linkedout.app.ui.component.InnerZoneShape
-import com.linkedout.app.ui.component.Zone
-import com.linkedout.app.ui.component.ZoneGap
 import com.linkedout.app.ui.component.PageGutter
 import com.linkedout.app.ui.component.compactCount
 import com.linkedout.app.ui.component.contextLine
@@ -96,7 +91,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import androidx.compose.foundation.layout.WindowInsets
 
 /**
  * One post, read in full. Everything comes from the local cache, so opening a
@@ -122,68 +116,50 @@ fun PostDetailScreen(
 
     val post = state.post
 
-    Scaffold(
-        // The page's ground is painted under the whole app, see MainActivity.
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        // The NavHost's own Scaffold already stands clear of the status and
-        // navigation bars. A nested Scaffold applies them a second time, which
-        // is where the empty band above and below the content came from. The
-        // page below owns them once, in its own padding.
-        contentWindowInsets = WindowInsets(0, 0, 0, 0)
-    ) {
-        // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/CrossfadeSample.kt#CrossfadeSample
-        // The page's states cross into each other as the draft shows (the mark, "can't be shown", the post). The bar of
-        // the waiting page stays put and only what is under it crosses, so two bars never blend.
-        // not ported: CrossfadeSample (the sample's function; its Crossfade is used here, inline)
-        // not ported: "Page A", "Page B" (the sample's own pages)
-        Box(Modifier.fillMaxSize()) {
-            Crossfade(targetState = post != null, animationSpec = tween(200), label = "postPage") { known ->
-                if (known && post != null) {
-                    ConversationView(
-                        onBack = onBack,
-                        onShare = { share(context, viewModel.shareLink(post)) },
-                        post = post,
-                        thread = state.thread,
-                        onOpenProfile = onOpenProfile,
-                        onOpenPost = onOpenPost,
-                        onRetry = viewModel::retryThread,
-                        shareLink = viewModel.shareLink(post)
-                    )
-                } else {
-                    Column(
-                        Modifier.fillMaxSize().padding(
-                            start = LocalReadableInset.current,
-                            end = LocalReadableInset.current,
-                            bottom = navigationBarBottom()
-                        )
-                    ) {
-                        // A way back while the post loads and when it is gone.
-                        PostBar(onBack = onBack, onShare = null)
-                        Crossfade(
-                            targetState = state.missing,
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            animationSpec = tween(200),
-                            label = "postMissing"
-                        ) { missing ->
-                            Box(Modifier.fillMaxSize()) {
-                                if (missing) {
-                                    val error = (state.thread as? ThreadState.Failed)?.error
-                                    Text(
-                                        // LinkedIn's own reason when the page gave one, a deletion
-                                        // or a profile gone private, rather than a guess.
-                                        (error as? AppError.PostUnavailable)
-                                            ?.present()?.let { "${it.headline}. ${it.explanation}" }
-                                            ?: "This post can't be shown. It may have been deleted, and it is not saved on this phone.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.align(Alignment.Center).padding(32.dp)
-                                    )
-                                } else {
-                                    LoadingMark(Modifier.align(Alignment.Center), size = 96.dp)
-                                }
-                            }
+    // No top bar and no arrow (Frontr's point 54, LinkedOut's 68): the system back returns, Share and Copy link are among
+    // the post's own buttons. The page's ground is painted under the whole app, see MainActivity; the list scrolls full
+    // screen, its top edge fading under the status bar as FloatingFrame's softEdge does for Settings and Search.
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/post/PostDetailScreen.kt#PostDetailScreen
+    // (Frontr's :137-176; onBack stays in the route's signature).
+    val listState = rememberLazyListState()
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/CrossfadeSample.kt#CrossfadeSample
+    // The page's states cross into each other as the draft shows (the mark, "can't be shown", the post).
+    // not ported: CrossfadeSample (the sample's function; its Crossfade is used here, inline)
+    // not ported: "Page A", "Page B" (the sample's own pages)
+    Box(Modifier.fillMaxSize()) {
+        Crossfade(targetState = post != null, animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(), label = "postPage") { known ->
+            if (known && post != null) {
+                PostPage(
+                    listState = listState,
+                    post = post,
+                    thread = state.thread,
+                    onOpenProfile = onOpenProfile,
+                    onOpenPost = onOpenPost,
+                    onRetry = viewModel::retryThread,
+                    shareLink = viewModel.shareLink(post)
+                )
+            } else {
+                Crossfade(
+                    targetState = state.missing,
+                    modifier = Modifier.fillMaxSize(),
+                    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                    label = "postMissing"
+                ) { missing ->
+                    Box(Modifier.fillMaxSize()) {
+                        if (missing) {
+                            val error = (state.thread as? ThreadState.Failed)?.error
+                            Text(
+                                // The headline, then its one line under it when it has one (Frontr's :160-171).
+                                (error as? AppError.PostUnavailable)
+                                    ?.present()?.let { listOf(it.headline, it.explanation).filter(String::isNotBlank).joinToString("\n") }
+                                    ?: "This post can't be shown\nNot saved on this phone",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.align(Alignment.Center).padding(32.dp)
+                            )
+                        } else {
+                            LoadingMark(Modifier.align(Alignment.Center), size = 96.dp)
                         }
                     }
                 }
@@ -193,41 +169,50 @@ fun PostDetailScreen(
 }
 
 /**
- * The page's top: the floating bar with "Post", a Back and Share once the post is known.
- * Ported from MTGA's PostDetailScreen bar
- * https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/post/PostDetailScreen.kt#PostDetailScreen
+ * The page itself, the screen's pieces over data handed in (the screenshot test draws it with fixed data): the frame
+ * with its soft top edge under the status bar, then the conversation. The frame is the one SearchScreen uses; the body
+ * is PostDetailScreen's former Scaffold content, as Frontr's PostPage (its :179-218), ported from
+ * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/post/PostDetailScreen.kt#PostDetailScreen
+ * not ported: PostDetailScreen (it is the screen above, kept as this file's own), ReplyCard (it lives in
+ * ConversationView below); loadingMore, failedMore and onLoadMore (LinkedIn's guest page has no more-comments partial).
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun PostBar(onBack: () -> Unit, onShare: (() -> Unit)?, scrollBehavior: TopAppBarScrollBehavior? = null) {
-    FloatingTopBar(
-        scrollBehavior = scrollBehavior,
-        title = { BarTitle("Post") },
-        navigationIcon = { BarAction(LinkedOutIcons.ArrowBack, "Back", onBack) },
-        actions = {
-            // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedVisibilitySamples.kt#AnimatedVisibilityWithBooleanVisibleParamNoReceiver
-            // Share arrives once the post is known; the last action is kept so an exit still has its click.
-            // not ported: AnimatedVisibilityWithBooleanVisibleParamNoReceiver (the sample's function; its AnimatedVisibility is used here, inline)
-            // not ported: the sample's Box with clickable toggle, cornerRadius transition and scaleOut (its own demo: Share only fades)
-            var lastShare by remember { mutableStateOf(onShare) }
-            if (onShare != null) lastShare = onShare
-            AnimatedVisibility(visible = onShare != null, enter = fadeIn(tween(200)), exit = fadeOut(tween(150))) {
-                lastShare?.let { BarAction(LinkedOutIcons.Share, "Share", it) }
-            }
-        }
-    )
+internal fun PostPage(
+    listState: LazyListState,
+    post: Post,
+    thread: ThreadState,
+    onOpenProfile: (handle: String, kind: AccountKind) -> Unit,
+    onOpenPost: (Post) -> Unit,
+    onRetry: () -> Unit,
+    shareLink: String
+) {
+    FloatingFrame(
+        bottom = navigationBarBottom(),
+        scroll = listState,
+        softEdge = true,
+        top = {}
+    ) { padding ->
+        ConversationView(
+            listState = listState,
+            contentPadding = padding,
+            post = post,
+            thread = thread,
+            onOpenProfile = onOpenProfile,
+            onOpenPost = onOpenPost,
+            onRetry = onRetry,
+            shareLink = shareLink
+        )
+    }
 }
 
 /**
  * The post in the middle of its conversation: what it answers above, then
  * the post itself in full, the author's own thread, and the replies.
  */
-// Internal so PostDetailScreenshotTest draws the real page with fixed data, the screen itself needing its ViewModel.
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-internal fun ConversationView(
-    onBack: () -> Unit,
-    onShare: () -> Unit,
+private fun ConversationView(
+    listState: LazyListState,
+    contentPadding: PaddingValues,
     post: Post,
     thread: ThreadState,
     onOpenProfile: (handle: String, kind: AccountKind) -> Unit,
@@ -267,29 +252,17 @@ internal fun ConversationView(
         )
     }
 
-    // Ported from MTGA's PostDetailScreen: the bar folds away going down and returns going up, the list full screen
-    // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/post/PostDetailScreen.kt#PostDetailScreen).
-    // The status and navigation bars are the list's own, the Scaffold takes none (the bar clears the status bar itself).
-    // A page that fits does not fold it (pageCanScroll, read at each drag); it returns only at the list's top, never over
-    // the comments (requests.md point 60).
-    // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#exitUntilCollapsedScrollBehavior
-    val listState = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { pageCanScroll(listState) })
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = { PostBar(onBack = onBack, onShare = onShare, scrollBehavior = scrollBehavior) }
-    ) { padding ->
+    // The list under FloatingFrame's padding, the post 16 dp under the status bar (Frontr's ConversationView :271-281).
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
+        // Horizontal padding rather than a narrower list, so a drag in the
+        // margins of a wide window scrolls too.
         contentPadding = PaddingValues(
             start = LocalReadableInset.current,
             end = LocalReadableInset.current,
-            bottom = navigationBarBottom()
-        ).plus(padding)
+            top = PageGutter
+        ).plus(contentPadding)
     ) {
         // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/samples/src/main/java/androidx/compose/foundation/samples/LazyDslSamples.kt#AnimateItemSample
         // Every item keeps its key and takes Modifier.animateItem(): replies, labels and the single-purpose rows (loading,
@@ -302,8 +275,10 @@ internal fun ConversationView(
             items(ancestors, key = { "a" + it.id }) { ReplyCard(it, Modifier.animateItem()) }
         }
 
+        // The cards of earlier posts carry their own margin; the post sits on the page's gutter (Frontr's :282-300).
         item(key = "main") {
             PostBody(
+                modifier = Modifier.padding(horizontal = PageGutter),
                 post = post,
                 showCounts = settings.showCounts,
                 onOpenProfile = onOpenProfile,
@@ -318,12 +293,12 @@ internal fun ConversationView(
             items(continuation, key = { "t" + it.id }) { ReplyCard(it, Modifier.animateItem()) }
         }
 
-        item(key = "replieslabel") { SectionLabel("Replies", Modifier.animateItem()) }
-
+        // What the replies area says, it says centred in the space left, as Frontr's :308-358 (fillParentMaxHeight); the
+        // heading "N replies" once, over the replies themselves.
         when (thread) {
             ThreadState.Loading -> item(key = "loading") {
                 Row(
-                    modifier = Modifier.animateItem().fillMaxWidth().padding(24.dp),
+                    modifier = Modifier.animateItem().fillParentMaxHeight(0.5f).fillMaxWidth().padding(horizontal = 24.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -335,11 +310,11 @@ internal fun ConversationView(
             is ThreadState.Failed -> item(key = "failed") {
                 val presentation = thread.error.present()
                 Column(
-                    modifier = Modifier.animateItem().fillMaxWidth().padding(24.dp),
+                    modifier = Modifier.animateItem().padding(horizontal = PageGutter).fillParentMaxHeight(0.5f).fillMaxWidth().padding(horizontal = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
                 ) {
-                    // A saved post that is gone from X: say so plainly. There
+                    // A saved post that is gone from LinkedIn: say so plainly. There
                     // are no replies to fetch and retrying changes nothing.
                     val gone = thread.error as? AppError.PostUnavailable
                     Text(
@@ -364,15 +339,27 @@ internal fun ConversationView(
                 val chains = thread.conversation.replies
                 if (chains.isEmpty()) {
                     item(key = "noreplies") {
-                        Text(
-                            "No replies yet.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.animateItem().fillMaxWidth().padding(24.dp)
-                        )
+                        Box(
+                            Modifier.animateItem().fillParentMaxHeight(0.5f).fillMaxWidth().padding(horizontal = 24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "No replies yet",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 } else {
+                    // The count of the replies read, once, in place of the old "Replies" label (plural resource).
+                    val count = chains.sumOf { it.size }
+                    item(key = "replieslabel") {
+                        SectionLabel(
+                            pluralStringResource(R.plurals.stat_replies, count, compactCount(count)),
+                            Modifier.animateItem()
+                        )
+                    }
                     chains.forEachIndexed { chainIndex, chain ->
                         chain.forEachIndexed { index, reply ->
                             item(key = "r$chainIndex-${reply.id}") {
@@ -393,7 +380,6 @@ internal fun ConversationView(
             }
         }
     }
-    }
 }
 
 @Composable
@@ -409,6 +395,7 @@ private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PostBody(
+    modifier: Modifier = Modifier,
     post: Post,
     showCounts: Boolean,
     onOpenProfile: (handle: String, kind: AccountKind) -> Unit,
@@ -419,15 +406,9 @@ private fun PostBody(
     val uriHandler = LocalUriHandler.current
     val downloader: MediaDownloader = koinInject()
 
-    Zone(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = PageGutter, vertical = ZoneGap)
-    ) {
+    // The post straight on the page (Frontr's :567-571): it is no tap target as a whole, so no zone around it.
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             post.contextLine()?.let { ContextLine(it) }
@@ -524,25 +505,38 @@ private fun PostBody(
                 )
             }
 
-            post.stats?.takeIf { showCounts }?.let { stats ->
-                StatsLine(stats)
-            }
-
+            // One row (Frontr's :684-715): the feed card's StatsRow, called as it is, the counts on the start side, three
+            // round actions on the end side; when the line is full the actions drop under the counts, still at the end
+            // (the weighted item takes the rest of its line). The replies follow 16 dp under it.
+            // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/post/PostDetailScreen.kt#PostBody
             val url = postUrl(post)
             FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                // Straight to X or a browser. Through the app's own link handler
-                // this would land back on this screen.
-                BoldButton(filled = true, onClick = { LinkRouter.openOutside(context, url) }) { Text("Open on LinkedIn") }
-                // Share and copy follow the reader's choice, x.com or Nitter.
-                BoldButton(onClick = { share(context, shareLink) }) { Text("Share") }
-                BoldButton(onClick = { copy(context, shareLink) }) { Text("Copy link") }
+                post.stats?.takeIf { showCounts }?.let { StatsRow(it) }
+                Row(
+                    Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Share and copy hand out the post's linkedin.com address.
+                    BoldIconButton(onClick = { share(context, shareLink) }) {
+                        Icon(LinkedOutIcons.Share, contentDescription = "Share")
+                    }
+                    // Straight to the LinkedIn app or a browser. Through the app's own link handler
+                    // this would land back on this screen.
+                    BoldIconButton(onClick = { LinkRouter.openOutside(context, url) }) {
+                        Icon(Globe, contentDescription = "Open on LinkedIn")
+                    }
+                    BoldIconButton(onClick = { copy(context, shareLink) }) {
+                        Icon(SettingsIcons.Link, contentDescription = "Copy link")
+                    }
+                }
             }
         }
-    }
 }
 
 /**
@@ -579,6 +573,39 @@ internal fun StatsLine(stats: PostStats) {
         }
     }
 }
+
+/**
+ * Material public, for Open on LinkedIn (LinkedOutIcons has no globe), from Frontr's icon set, with its build.
+ * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/ui/icon/FrontrIcons.kt#Globe
+ * not ported: FrontrIcons' other icons (LinkedOutIcons has its own), build's autoMirror (only ArrowBack mirrors).
+ */
+private val Globe: ImageVector by lazy {
+    build(
+        "Globe",
+        "M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM11,19.93" +
+            "c-3.95,-0.49 -7,-3.85 -7,-7.93 0,-0.62 0.08,-1.21 0.21,-1.79L9,15v1c0,1.1 0.9,2 2,2v1.93z" +
+            "M17.9,17.39c-0.26,-0.81 -1,-1.39 -1.9,-1.39h-1v-3c0,-0.55 -0.45,-1 -1,-1L8,12v-2h2" +
+            "c0.55,0 1,-0.45 1,-1L11,7h2c1.1,0 2,-0.9 2,-2v-0.41c2.93,1.19 5,4.06 5,7.41 0,2.08 -0.8,3.97 -2.1,5.39z"
+    )
+}
+
+/**
+ * FrontrIcons' build: a 24 dp icon from one path in a 24 viewport.
+ * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/ui/icon/FrontrIcons.kt#build
+ */
+private fun build(name: String, pathData: String): ImageVector =
+    ImageVector.Builder(
+        name = name,
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        addPath(
+            pathData = PathParser().parsePathString(pathData).toNodes(),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
 
 /** The post's own address, for "Open on LinkedIn". */
 private fun postUrl(post: Post): String =

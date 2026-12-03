@@ -3,6 +3,7 @@ package com.linkedout.app.ui.component
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
@@ -49,7 +50,13 @@ fun PullIndicator(state: PullToRefreshState, isRefreshing: Boolean, modifier: Mo
     // https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/ui/component/PullIndicator.kt#PullIndicator
     // not ported: FeatherRing, PullRing, PullRevealBox, Scrim, animateRing, animateIn, MBBackgroundView, MBProgressHUDAnimation
     // (the user keeps LinkedOut's own pull animation, 2026-11-22), countLabel
-    val held = animateFloatAsState(if (isRefreshing) 1f else 0f, label = "pull held")
+    // The hold is an alpha: the theme's default effects spring (Suite U19, 2026-12-03); the drawing stays the app's own.
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
+    val held = animateFloatAsState(
+        if (isRefreshing) 1f else 0f,
+        MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "pull held"
+    )
     Box(
         modifier.graphicsLayer {
             val fraction = state.distanceFraction

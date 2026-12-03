@@ -56,12 +56,8 @@ fun FolderDialog(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 if (creating) {
-                    Text(
-                        "An empty folder stays until you delete it in Accounts, Folders.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
+                    // The field alone: the title says what it is for.
+                    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/ui/component/FolderDialog.kt#FolderDialog
                     DialogNameField(nameState, "Folder name", onDone = { if (name.isNotBlank()) onSelect(name.trim()) })
                 } else {
                     everything?.let { Choice(it, selected == null) { onSelect(null) } }

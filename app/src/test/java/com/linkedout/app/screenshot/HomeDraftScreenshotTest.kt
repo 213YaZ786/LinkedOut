@@ -123,6 +123,11 @@ class HomeDraftScreenshotTest : ScreenshotBase() {
     @Test
     fun homeFeeds() = capture("home_feeds_draft") { HomeWithMenu(open = true) }
 
+    // Home with posts, "Glass effects" off: stock Material 3 (Suite U19); home with ScreenshotBase's plain, as Frontr's
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/test/java/com/frontr/app/screenshot/HomeTopDraftScreenshotTest.kt#homeA2Plain
+    @Test
+    fun homePlain() = capture("home_draft", plain = true) { HomeWithMenu(open = false) }
+
     // The screen with the feed menu over it, shared with the Jobs draft: a scrim, then the menu under the pill.
     @Composable
     private fun HomeWithMenu(open: Boolean) {

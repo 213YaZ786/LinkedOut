@@ -2,7 +2,6 @@ package com.linkedout.app.ui.component
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.combinedClickable
@@ -60,6 +59,9 @@ import com.linkedout.app.ui.icon.LinkedOutIcons
 import org.koin.compose.koinInject
 import java.util.concurrent.TimeUnit
 
+// Every cross fade and fade of the card reads the theme's default effects spring (Suite U19, 2026-12-03).
+// https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
+
 /**
  * A post, laid out the way a reader expects one: who, when, what, then the
  * media, then the numbers. Media carries its own download control, since
@@ -85,6 +87,8 @@ fun PostCard(
     unread: Boolean = false,
     /** Opens the author (a person's profile, a company's page) from the name row and the photo; null leaves the header without a tap. */
     onOpenProfile: ((String, AccountKind) -> Unit)? = null,
+    /** The words typed in Search, marked in the text; empty marks nothing. */
+    marks: String = "",
     modifier: Modifier = Modifier
 ) {
     val compact = LocalDisplayPrefs.current.compact
@@ -130,7 +134,9 @@ fun PostCard(
             }
 
             if (post.text.isNotBlank()) {
-                Text(post.text, style = MaterialTheme.typography.bodyLarge)
+                // The words typed in Search marked, as Frontr's PostCard draws its body (rememberMarkedText).
+                // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/ui/ui-text/samples/src/main/java/androidx/compose/ui/text/samples/AnnotatedStringBuilderSamples.kt#AnnotatedStringBuilderWithStyleSample
+                Text(rememberMarkedText(post.text, marks), style = MaterialTheme.typography.bodyLarge)
             }
 
             if (post.media.isNotEmpty()) {
@@ -199,7 +205,7 @@ internal fun Avatar(url: String?, name: String, size: Dp = 44.dp) {
         // The picture and the silhouette cross into each other when the address is refused, as the draft shows.
         // not ported: CrossfadeSample (the sample's function; its Crossfade is used here, inline)
         // not ported: "Page A", "Page B" (the sample's own pages)
-        Crossfade(targetState = url != null && !failed, animationSpec = tween(200), label = "avatarGhost") { screen ->
+        Crossfade(targetState = url != null && !failed, animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(), label = "avatarGhost") { screen ->
             if (screen && url != null) {
                 AsyncImage(
                     model = url,
@@ -280,9 +286,9 @@ private fun HeldMedia(type: MediaType, modifier: Modifier) {
         )
         Text(
             when (type) {
-                MediaType.PHOTO -> "Photo, tap to load"
-                MediaType.GIF -> "GIF, tap to load"
-                MediaType.VIDEO -> "Video, tap to load"
+                MediaType.PHOTO -> "Photo"
+                MediaType.GIF -> "GIF"
+                MediaType.VIDEO -> "Video"
             },
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -323,13 +329,14 @@ internal fun MediaBlock(post: Post, onDownload: (MediaItem) -> Unit, onOpen: (In
                     .fillMaxWidth()
                     .clip(InnerZoneShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable { if (waiting) revealed = true else onOpen(index) }
+                    // The placeholder says what waits ("Photo"), TalkBack says what the tap does.
+                    .clickable(onClickLabel = if (waiting) "Load" else "Open") { if (waiting) revealed = true else onOpen(index) }
             ) {
                 // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/CrossfadeSample.kt#CrossfadeSample
                 // The held placeholder and the picture cross into each other on the tap, as the draft shows.
                 // not ported: CrossfadeSample (the sample's function; its Crossfade is used here, inline)
                 // not ported: "Page A", "Page B" (the sample's own pages)
-                Crossfade(targetState = waiting, animationSpec = tween(200), label = "heldMedia") { screen ->
+                Crossfade(targetState = waiting, animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(), label = "heldMedia") { screen ->
                 if (screen) {
                     HeldMedia(item.type, Modifier.fillMaxWidth().aspectRatio(ratio))
                 } else {
@@ -371,7 +378,7 @@ internal fun MediaBlock(post: Post, onDownload: (MediaItem) -> Unit, onOpen: (In
                         androidx.compose.animation.AnimatedVisibility(
                             visible = playing != null,
                             modifier = Modifier.matchParentSize(),
-                            enter = fadeIn(tween(200)),
+                            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
                             exit = ExitTransition.None
                         ) {
                             playing?.let { address ->
@@ -537,11 +544,11 @@ internal fun LinkCardBlock(card: LinkCard, onClick: () -> Unit) {
                         Crossfade(
                             targetState = waiting,
                             modifier = Modifier.matchParentSize(),
-                            animationSpec = tween(200),
+                            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                             label = "heldCard"
                         ) { screen ->
                             if (screen) {
-                                HeldCardImage(Modifier.matchParentSize().clickable { revealed = true })
+                                HeldCardImage(Modifier.matchParentSize().clickable(onClickLabel = "Load") { revealed = true })
                             } else {
                                 AsyncImage(
                                     model = image,
@@ -570,11 +577,11 @@ internal fun LinkCardBlock(card: LinkCard, onClick: () -> Unit) {
                     Crossfade(
                         targetState = waiting,
                         modifier = Modifier.matchParentSize(),
-                        animationSpec = tween(200),
+                        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                         label = "heldCardSide"
                     ) { screen ->
                         if (screen) {
-                            HeldCardImage(Modifier.matchParentSize().clickable { revealed = true }, short = true)
+                            HeldCardImage(Modifier.matchParentSize().clickable(onClickLabel = "Load") { revealed = true }, short = true)
                         } else {
                             AsyncImage(
                                 model = image,
@@ -627,13 +634,13 @@ internal fun DocumentBlock(document: SharedDocument, authorHandle: String) {
                 Crossfade(
                     targetState = if (cover == null) null else hold && !revealed,
                     modifier = Modifier.matchParentSize(),
-                    animationSpec = tween(200),
+                    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                     label = "heldCover"
                 ) { screen ->
                     when (screen) {
                         null -> Unit
                         true ->
-                            HeldCardImage(Modifier.matchParentSize().clickable { revealed = true }, short = true)
+                            HeldCardImage(Modifier.matchParentSize().clickable(onClickLabel = "Load") { revealed = true }, short = true)
                         false -> AsyncImage(
                             model = cover,
                             contentDescription = null,
@@ -717,13 +724,13 @@ private fun HeldCardImage(modifier: Modifier, short: Boolean = false) {
     ) {
         Icon(
             LinkedOutIcons.Download,
-            contentDescription = "Load the preview image",
+            contentDescription = if (short) "Preview" else null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp)
         )
         if (!short) {
             Text(
-                "Preview, tap to load",
+                "Preview",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -31,7 +31,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.linkedout.app.R
+import com.linkedout.app.feature.settings.RefreshDialog
 import com.linkedout.app.feature.settings.SettingsIcons
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.linkedout.app.ui.component.BoldButton
 import com.linkedout.app.ui.component.SetupTile
 import com.linkedout.app.ui.component.SetupTileGrid
@@ -47,7 +52,7 @@ import org.robolectric.annotation.GraphicsMode
  * it today (WelcomeModelDraftScreenshotTest's layout and tiles, MarkStandIn for the animated mark) with one more tile
  * after Save media, "Refresh at launch", the Settings tile's icon (SettingsIcons.Timer), its state the stop's tile label
  * ("1 h"), a preset so done, not required. guide_refresh_draft_dialog shows the dialog the tile opens, the Settings one
- * (LaunchRefreshDraftScreenshotTest's RefreshDialogPane) over the guide, at 1 h.
+ * (SettingsScreen.kt's RefreshDialog, in its window) over the guide, at 1 h.
  * The stops are Feeder's SyncFrequency (the app holds it as ui/component/LaunchRefresh.kt SyncFrequency):
  * https://github.com/spacecowboy/Feeder/blob/master/app/src/main/java/com/nononsenseapps/feeder/archmodel/SettingsStore.kt#SyncFrequency
  * Ported from MTGA's draft of the same point
@@ -56,7 +61,7 @@ import org.robolectric.annotation.GraphicsMode
  * not ported: SyncFrequency's stringId (plain text here), setSyncFrequency's storage and schedulePeriodicRssSync
  * (a draft keeps nothing, nothing runs in the background); MTGA's own Stop enum (SyncFrequency takes its place), its
  * Sources and X links tiles (LinkedOut's four tiles instead), its LoadingMark (does not draw on Robolectric:
- * MarkStandIn); ZoneAlertDialog's window and the capture's `window = true` (see LaunchRefreshDraftScreenshotTest)
+ * MarkStandIn)
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -74,7 +79,7 @@ class GuideRefreshDraftScreenshotTest : ScreenshotBase() {
     private val tiles = listOf(
         tile("media", "Save media", LinkedOutIcons.Download, "Never", "", done = true),
         tile("refresh", "Refresh at launch", SettingsIcons.Timer, SyncFrequency.EVERY_1_HOURS.tile,
-            "When the app opens, an account is read again once its last read is older than this. Tap to choose.", done = true),
+            "Feeds older than this are read again", done = true),
         tile("updates", "Updates", SettingsIcons.Update, "Install", "", done = true),
         tile("notify", "New posts", LinkedOutIcons.Bell, "Off", "", done = true),
         tile("links", "LinkedIn links", SettingsIcons.Link, "Off", "", done = false)
@@ -83,21 +88,22 @@ class GuideRefreshDraftScreenshotTest : ScreenshotBase() {
     @Test
     fun draft() = capture("guide_refresh_draft") { Guide(open = false) }
 
+    // The dialog is a window of its own: the picture is the window's, as Frontr's GuideRefreshDraftScreenshotTest now.
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/test/java/com/frontr/app/screenshot/GuideRefreshDraftScreenshotTest.kt#GuideRefreshDraftScreenshotTest
     @Test
-    fun dialog() = capture("guide_refresh_draft_dialog") { Guide(open = true) }
+    fun dialog() = capture("guide_refresh_draft_dialog", window = true) { Guide(open = true) }
 
     @Test
     fun edge() = captureEdge("guide_refresh_draft") { Guide(open = false) }
 
+    // The guide, and over it the app's own dialog the Refresh at launch tile opens (WelcomeScreen.kt calls Settings'
+    // RefreshDialog).
     @Composable
     private fun Guide(open: Boolean) {
-        Box(Modifier.fillMaxSize()) {
-            GuideContentDraft(tiles)
-            if (open) {
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)), contentAlignment = Alignment.Center) {
-                    RefreshDialogPane(SyncFrequency.EVERY_1_HOURS)
-                }
-            }
+        GuideContentDraft(tiles)
+        if (open) {
+            var stop by remember { mutableStateOf(SyncFrequency.EVERY_1_HOURS) }
+            RefreshDialog(selected = stop, onPick = { stop = it }, onDismiss = {})
         }
     }
 }
@@ -136,7 +142,7 @@ private fun GuideContentDraft(tiles: List<SetupTile>) {
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
             Spacer(Modifier.height(24.dp))
-            SetupTileGrid(tiles) {}
+            SetupTileGrid(tiles)
             Spacer(Modifier.height(32.dp))
             BoldButton(filled = true, onClick = {}) { Text("Start") }
             Spacer(Modifier.height(24.dp))

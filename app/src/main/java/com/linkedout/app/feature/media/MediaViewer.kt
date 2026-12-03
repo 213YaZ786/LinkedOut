@@ -3,7 +3,6 @@ package com.linkedout.app.feature.media
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
@@ -188,7 +187,7 @@ private fun VideoPage(item: MediaItem, saved: MediaSource, active: Boolean) {
     var shownSource by remember { mutableStateOf(source) }
     if (source != null) shownSource = source
     val screen = if (source == null) "Fetching" else if (failed) "Failed" else "Player"
-    Crossfade(targetState = screen, modifier = Modifier.fillMaxSize(), animationSpec = tween(200)) { screen ->
+    Crossfade(targetState = screen, modifier = Modifier.fillMaxSize(), animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()) { screen ->
         when (screen) {
             "Fetching" -> Column(
                 modifier = Modifier.fillMaxSize().padding(32.dp),
@@ -203,11 +202,9 @@ private fun VideoPage(item: MediaItem, saved: MediaSource, active: Boolean) {
                 )
                 Text(
                     when {
-                        looking -> "Fetching the video from its post."
-                        lost || item.sourcePostId == null ->
-                            "LinkedIn did not give this video's address, on the profile page or " +
-                                "on the post's own."
-                        else -> "Fetching the video from its post."
+                        looking -> "Fetching the video"
+                        lost || item.sourcePostId == null -> "LinkedIn did not give this video"
+                        else -> "Fetching the video"
                     },
                     color = Color.White,
                     textAlign = TextAlign.Center
@@ -219,7 +216,7 @@ private fun VideoPage(item: MediaItem, saved: MediaSource, active: Boolean) {
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("This video could not be played here.", color = Color.White)
+                    Text("This video can't be played here", color = Color.White)
                     BoldButton(onClick = { uriHandler.openUri(address) }, filled = true) {
                         Text("Open in browser")
                     }
@@ -306,8 +303,11 @@ private fun VideoPage(item: MediaItem, saved: MediaSource, active: Boolean) {
         AnimatedVisibility(
             visible = !started,
             modifier = Modifier.align(Alignment.Center),
-            enter = fadeIn(tween(200)),
-            exit = fadeOut(tween(200)) + scaleOut(tween(200), targetScale = 0.9f)
+            // The fades on the theme's default effects spring, the shrink on its default spatial spring (Suite U19).
+            // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
+            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+            exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec(), targetScale = 0.9f)
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

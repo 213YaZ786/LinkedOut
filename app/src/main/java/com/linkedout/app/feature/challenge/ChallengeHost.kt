@@ -1,7 +1,6 @@
 package com.linkedout.app.feature.challenge
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -97,8 +96,13 @@ fun ChallengeOverlay(solver: ChallengeSolver = koinInject()) {
     ) {
         AnimatedVisibility(
             visible = current != null && !current.interactive,
-            enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { it },
-            exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { it }
+            // The fades on the theme's effects springs, the slides on its spatial springs, the way out on the fast ones
+            // (Suite U19, 2026-12-03).
+            // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
+            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it },
+            exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { it }
         ) {
             last?.let { shown ->
                 Surface(
@@ -118,7 +122,7 @@ fun ChallengeOverlay(solver: ChallengeSolver = koinInject()) {
                             color = MaterialTheme.colorScheme.inverseOnSurface
                         )
                         Text(
-                            "Checking access to ${shown.host}",
+                            "Checking access to LinkedIn",
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
@@ -146,7 +150,7 @@ private fun InteractiveCheck(task: ChallengeSolver.Task, solver: ChallengeSolver
                     Column(Modifier.weight(1f)) {
                         Text("Quick check", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "${task.host} wants to make sure a real person is reading. This closes by itself once done.",
+                            "Closes by itself once done",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

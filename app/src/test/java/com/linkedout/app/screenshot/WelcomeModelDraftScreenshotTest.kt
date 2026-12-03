@@ -100,7 +100,7 @@ private fun MarkStandIn() {
 }
 
 @Composable
-private fun WelcomeContentDraft(tiles: List<SetupTile>, reopened: Boolean, onStart: () -> Unit, onExplain: (SetupTile) -> Unit = {}) {
+private fun WelcomeContentDraft(tiles: List<SetupTile>, reopened: Boolean, onStart: () -> Unit) {
     val steps = tiles
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -122,7 +122,7 @@ private fun WelcomeContentDraft(tiles: List<SetupTile>, reopened: Boolean, onSta
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
             Spacer(Modifier.height(24.dp))
-            SetupTileGrid(steps, onExplain)
+            SetupTileGrid(steps)
 
             Spacer(Modifier.height(32.dp))
             val ready = steps.requiredDone()

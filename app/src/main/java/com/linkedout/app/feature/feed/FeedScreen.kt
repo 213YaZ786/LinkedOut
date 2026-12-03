@@ -22,11 +22,11 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -119,10 +119,7 @@ import com.linkedout.app.ui.component.PostCard
 import com.linkedout.app.ui.component.FoldedPost
 import com.linkedout.app.data.mute.MutedWordStore
 import com.linkedout.app.data.mute.mutedWordIn
-import com.linkedout.app.ui.component.BarTitle
-import com.linkedout.app.ui.component.FloatingTopBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -228,41 +225,12 @@ fun FeedScreen(
     // top to bend it as Home's does.
     val look = LocalGlass.current
     val listBackdrop = rememberGlassBackdrop()
-    // Ported from MTGA's FeedScreen: the Scaffold whose topBar is the FloatingTopBar, the list full screen with no
-    // fade under it, the bar folding by enterAlwaysScrollBehavior
-    // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/feed/FeedScreen.kt#FeedScreen).
-    // LinkedOut's change: the profile header is the list's first item, its banner under the status bar. While it is
-    // on screen no bar is drawn. Once it has left, the bar comes in with the name as title alone, the gesture goes
-    // back and the pull refreshes (MTGA's headerGone).
-    val headerGone by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
-    // Material's behaviour consumes every upward drag until its bar exists, so with no bar drawn the list never
-    // scrolled and the bar never came. canScroll lets it handle scroll only once the bar is on screen.
-    // The bar leaves on the way down and comes back only once the header is in view again, never over what is read
-    // (requests.md point 60); it slides in as the header leaves instead of appearing at once.
-    // Ported from https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#exitUntilCollapsedScrollBehavior
-    // not ported: flingAnimationSpec, snapAnimationSpec, isScrollingContentAtStart (the app keeps Material's defaults)
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { headerGone })
+    // The profile keeps its header alone, as Frontr's and MTGA's profile pages: no name bar once the header has
+    // scrolled away, no scroll behaviour, the list full screen and the header's banner under the status bar. The
+    // system back leaves the page. Frontr's FeedScreen has no top bar:
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/feed/FeedScreen.kt#FeedScreen
+    // not ported: FeedScreen (the screen is this file's own, only the page without a bar is taken)
     CompositionLocalProvider(LocalInlinePlaying provides inline) {
-        Scaffold(
-            // The page's ground is painted under the whole app, see MainActivity.
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-            topBar = {
-                // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedVisibilitySamples.kt#AnimatedVisibilityWithBooleanVisibleParamNoReceiver
-                // not ported: animatedVisibilityWithBooleanVisibleParamNoReceiver (the sample's function; its AnimatedVisibility is used here, inline)
-                AnimatedVisibility(
-                    visible = headerGone,
-                    enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { -it },
-                    exit = fadeOut(tween(150))
-                ) {
-                    FloatingTopBar(
-                        scrollBehavior = scrollBehavior,
-                        title = { BarTitle(name ?: "@$handle") }
-                    )
-                }
-            }
-        ) { _ ->
         Box(Modifier.fillMaxSize()) {
             // The pull as Home's: LinkedOut's own mark (PullIndicator) under the status bar, as TimelineScreen wires it.
             // The mark is Home's own: while the first load runs (no feed yet) the page's load mark shows alone.
@@ -404,6 +372,9 @@ fun FeedScreen(
                     // not ported: FeedScreen (the screen is this file's own, only the footer and the animated items are taken)
                     // not ported: simpleAnimatedContentSample (the sample's function; its AnimatedContent is used here, inline)
                     // not ported: foo, bar, baz (the sample's own demo functions)
+                    // The fades read the theme's expressive effects springs (Suite U19, 2026-12-03), as Frontr's FeedScreen.
+                    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
+                    val motionScheme = MaterialTheme.motionScheme
                     val footer = when {
                         state.loadingMore -> FeedFooter.Loading
                         state.canLoadMore -> if (state.pagingFailed) FeedFooter.Retry else FeedFooter.More
@@ -416,7 +387,7 @@ fun FeedScreen(
                         AnimatedContent(
                             targetState = footer,
                             transitionSpec = {
-                                (fadeIn(tween(110, delayMillis = 90)) togetherWith fadeOut(tween(90)))
+                                (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec()))
                                     .using(SizeTransform(clip = false) { _, _ -> snap() })
                             },
                             label = "feedFooter"
@@ -448,7 +419,6 @@ fun FeedScreen(
                 )
             }
         }
-        }
     }
 }
 
@@ -475,9 +445,10 @@ fun FeedScreen(
  * not ported: shouldUseProfileLightStatusBar (the status bar's icons are the app's, set in MainActivity)
  * not ported: profileBannerSafeAreaCoverHeight (web safe area, the inset is read from WindowInsets.statusBars)
  */
+// Internal so the screenshot tests draw the real header (point 65's pictures with the glass off).
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ProfileHeader(
+internal fun ProfileHeader(
     handle: String,
     name: String?,
     kind: AccountKind,
@@ -677,28 +648,41 @@ private enum class FeedFooter { Loading, Retry, More, End }
 // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedContentSamples.kt#SimpleAnimatedContentSample
 // not ported: ContainerShapeSquare and the Selected shapes (no toggle here), disabled and elevation tokens.
 // not ported: textStyleFor (its one case here, titleMedium from the medium height up, is the Text's style below)
-// not ported: the outline (the glass pane draws its own rim)
 // not ported: simpleAnimatedContentSample (the sample's function; its AnimatedContent is used here, inline)
 // not ported: foo, bar, baz (the sample's own demo functions)
+// Once followed, its only border is OutlinedButton's own (Suite U19, 2026-12-03), as Frontr's FollowButton:
+// outlinedButtonBorder's width and colour.
+// https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#outlinedButtonBorder
+// The press morph and the fades read the theme's motion scheme; Button's own morph takes DefaultEffects "to prevent any
+// bounce in this component", so the corner does too.
+// https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L252-L260
+// https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
 @Composable
 private fun FollowButton(following: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val motionScheme = MaterialTheme.motionScheme
     val glass = LocalGlass.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val density = LocalDensity.current
     val height = ButtonMediumContainerHeight
-    // ContainerShapeRound (CornerFull) morphs to PressedContainerShape (CornerMedium = ShapeDefaults.Medium) with a spring.
+    // ContainerShapeRound (CornerFull) morphs to PressedContainerShape (CornerMedium = ShapeDefaults.Medium).
     val full = with(density) { height.toPx() / 2 }
     val medium = ShapeDefaults.Medium.topStart.toPx(Size(full * 2, full * 2), density)
     val corner by animateFloatAsState(
         targetValue = if (pressed) medium else full,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 380f),
+        animationSpec = motionScheme.defaultEffectsSpec(),
         label = "followCorner"
     )
+    val border = ButtonDefaults.outlinedButtonBorder(enabled = true)
     // The fill is read in the draw block: no recomposition per frame. Same hue, alpha only.
-    val container = animateFloatAsState(if (following) 0f else 1f, tween(200), label = "followContainer")
-    val contentColor by animateColorAsState(if (following) colors.primary else colors.onPrimary, tween(200), label = "followContent")
+    val container = animateFloatAsState(if (following) 0f else 1f, motionScheme.defaultEffectsSpec(), label = "followContainer")
+    val borderAlpha = animateFloatAsState(if (following) 1f else 0f, motionScheme.defaultEffectsSpec(), label = "followLine")
+    val contentColor by animateColorAsState(
+        if (following) colors.primary else colors.onPrimary,
+        motionScheme.defaultEffectsSpec(),
+        label = "followContent"
+    )
     GlassTarget(Modifier) {
         Row(
             Modifier
@@ -711,6 +695,8 @@ private fun FollowButton(following: Boolean, onClick: () -> Unit) {
                 .drawBehind {
                     val outline = RoundedCornerShape(corner).createOutline(size, layoutDirection, this)
                     drawOutline(outline, colors.primary, alpha = container.value)
+                    // Doubled: the clip above keeps only the stroke's inner half, the outlined button's full width.
+                    drawOutline(outline, border.brush, alpha = borderAlpha.value, style = Stroke(border.width.toPx() * 2f))
                 }
                 .clickable(
                     interactionSource = interactionSource,
@@ -726,7 +712,7 @@ private fun FollowButton(following: Boolean, onClick: () -> Unit) {
             AnimatedContent(
                 targetState = following,
                 transitionSpec = {
-                    (fadeIn(tween(110, delayMillis = 90)) togetherWith fadeOut(tween(90)))
+                    (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec()))
                         .using(SizeTransform(clip = false))
                 },
                 label = "followLabel"

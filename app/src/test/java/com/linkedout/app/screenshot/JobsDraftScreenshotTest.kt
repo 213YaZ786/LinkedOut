@@ -242,35 +242,13 @@ class JobsDraftScreenshotTest : ScreenshotBase() {
         )
     )
 
-    private val detail = JobDetail(
-        id = "1",
-        title = "Ingénieur en développement de micropuces pour analyse biomédicale H/F",
-        company = "Inserm",
-        location = "Marseille",
-        postedAgo = "5 days ago",
-        description = "L'Inserm recrute un ingénieur pour concevoir et caractériser des micropuces dédiées à l'analyse " +
-            "biomédicale, au sein d'une équipe de recherche pluridisciplinaire.\n\n" +
-            "Vous participerez à la conception des dispositifs, à leur fabrication en salle blanche, aux essais sur " +
-            "échantillons biologiques et à la rédaction des résultats avec les chercheurs de l'équipe.",
-        criteria = listOf(
-            "Seniority level" to "Entry level",
-            "Employment type" to "Full-time",
-            "Industries" to "Research Services"
-        ),
-        url = ""
-    )
-
-    @Test
-    fun jobs() = capture("jobs_draft") { JobsWithMenu(FiltersMenu.Closed) }
-
+    // Jobs and an offer themselves are drawn by JobsScreenshotTest on the real JobsContent and JobDetailContent; this
+    // draft keeps only the filters' menu, which the app opens in a Popup Robolectric does not draw.
     @Test
     fun filters() = capture("jobs_filters_draft") { JobsWithMenu(FiltersMenu.Filters) }
 
     @Test
     fun filtersDate() = capture("jobs_filters_date_draft") { JobsWithMenu(FiltersMenu.Date) }
-
-    @Test
-    fun detail() = capture("job_detail_draft") { JobDetailDraft() }
 
     private enum class FiltersMenu { Closed, Filters, Date }
 
@@ -486,84 +464,6 @@ class JobsDraftScreenshotTest : ScreenshotBase() {
                     }
                 }
             }
-        }
-    }
-
-    @Composable
-    private fun JobDetailDraft() {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = LocalReadableInset.current, end = LocalReadableInset.current, bottom = 24.dp)
-        ) {
-            item {
-                ScreenBanner(
-                    title = "Offer",
-                    leading = { BannerAction(icon = LinkedOutIcons.ArrowBack, label = "Back", onClick = {}) },
-                    // NEW: Save, the bookmark.
-                    trailing = { BannerAction(icon = Bookmark, label = "Save", onClick = {}) }
-                )
-            }
-            item { Head(detail, applicants = "75 applicants") }
-            item { Criteria(detail.criteria) }
-            item { Description(detail.description) }
-        }
-    }
-
-    @Composable
-    private fun Head(detail: JobDetail, applicants: String) {
-        Zone(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = ZoneGap)) {
-            Column(
-                Modifier.padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(detail.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-                // NEW: the company is a link to its page, a small zone of its own so that it reads as a tap.
-                Zone(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                    onClick = {}
-                ) {
-                    Text(
-                        detail.company,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
-                }
-                // NEW: the applicants joined to the place and the age by commas.
-                Text(
-                    listOfNotNull(detail.location.takeIf { it.isNotBlank() }, detail.postedAgo, applicants).joinToString(", "),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-                BoldButton(onClick = {}, filled = true, modifier = Modifier.padding(top = 8.dp)) {
-                    Text("View and apply on LinkedIn")
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun Criteria(criteria: List<Pair<String, String>>) {
-        Zone(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = ZoneGap)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                criteria.forEach { (label, value) ->
-                    Column {
-                        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(value, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun Description(text: String) {
-        Zone(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = ZoneGap)) {
-            Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
         }
     }
 

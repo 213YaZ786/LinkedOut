@@ -1,11 +1,12 @@
 package com.linkedout.app.screenshot
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.linkedout.app.core.model.Conversation
 import com.linkedout.app.core.model.Post
 import com.linkedout.app.core.model.PostStats
 import com.linkedout.app.di.appModule
-import com.linkedout.app.feature.post.ConversationView
+import com.linkedout.app.feature.post.PostPage
 import com.linkedout.app.feature.post.ThreadState
 import org.junit.After
 import org.junit.Before
@@ -18,10 +19,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The post page as drawn on a phone and a tablet, by day and by night, with fixed data: the profile page's banner
- * (a round glass Back, "Post" as plain text in the accent, Share) as the list's first row, the post in full and
- * one reply. The real ConversationView is drawn, not a copy: the screen around it only adds the ViewModel.
- * Written as PostCardScreenshotTest (Koin started with the app's module, since a card asks for the post marks)
+ * The post page as drawn on a phone and a tablet, by day and by night, with fixed data: no bar and no arrow, the post
+ * on the page, one row of the counts and the three round actions, then "N replies" once and the replies. The real
+ * PostPage is drawn, not a copy: the screen around it only adds the ViewModel. Cases: a short post with one reply, a
+ * long thread (earlier posts, the author's thread, chains of replies), no replies; the edge pictures at 200 % text and
+ * on a 360 dp phone. As Frontr's PostPageScreenshotTest draws its PostPage.
  * https://github.com/213YaZ786/LinkedOut/blob/main/app/src/test/java/com/linkedout/app/screenshot/PostCardScreenshotTest.kt#PostCardScreenshotTest
  */
 @RunWith(AndroidJUnit4::class)
@@ -55,31 +57,67 @@ class PostDetailScreenshotTest : ScreenshotBase() {
         stats = PostStats(replies = 128, reposts = 412, likes = 9_300)
     )
 
-    private val reply = Post(
-        id = "7392000000000000002",
-        authorHandle = "microsoft",
-        authorName = "Microsoft",
-        text = "Three things we learned shipping accessibility features to a billion people.",
-        publishedAtMillis = now - 26 * 60 * 60 * 1000,
-        permalink = "https://www.linkedin.com/posts/microsoft_activity-7392000000000000002-efgh",
-        stats = PostStats(replies = 41, reposts = 97, likes = 2_100)
+    private fun reply(n: Int, handle: String, name: String, text: String) = Post(
+        id = "73920000000000001$n",
+        authorHandle = handle,
+        authorName = name,
+        text = text,
+        publishedAtMillis = now - (26 + n) * 60 * 60 * 1000L,
+        permalink = "https://www.linkedin.com/posts/${handle}_activity-73920000000000001$n-efgh",
+        stats = PostStats(replies = n, reposts = 3 * n, likes = 40 * n)
     )
 
+    private val one = reply(2, "microsoft", "Microsoft", "Three things we learned shipping accessibility features to a billion people.")
+
+    private fun ready(
+        ancestors: List<Post> = emptyList(),
+        continuation: List<Post> = emptyList(),
+        replies: List<List<Post>>
+    ) = ThreadState.Ready(Conversation(ancestors, main, continuation, replies, "www.linkedin.com"))
+
+    private val short = ready(replies = listOf(listOf(one)))
+
+    private val long = ready(
+        ancestors = listOf(reply(3, "satyanadella", "Satya Nadella", "What are you most proud of shipping this year?")),
+        continuation = listOf(reply(4, "sundarpichai", "Sundar Pichai", "Part two: the tools behind it, and what comes next.")),
+        replies = listOf(
+            listOf(one, reply(5, "sundarpichai", "Sundar Pichai", "Thank you, the captions work was a team effort.")),
+            listOf(reply(6, "ada-lovelace-institute", "Ada Lovelace Institute With A Very Long Name Indeed", "Looking forward to the report.")),
+            listOf(reply(7, "nasa", "NASA", "Congratulations to the whole team."))
+        )
+    )
+
+    private val none = ready(replies = emptyList())
+
     @Test
-    fun page() = capture("post_detail") {
-        ConversationView(
-            onBack = {},
-            onShare = {},
+    fun page() = capture("post_detail") { Page(short) }
+
+    // "Glass effects" off: stock Material 3 (Suite U19); page with ScreenshotBase's plain, as Frontr's
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/test/java/com/frontr/app/screenshot/PostPageScreenshotTest.kt#withCommentsPlain
+    @Test
+    fun pagePlain() = capture("post_detail", plain = true) { Page(short) }
+
+    @Test
+    fun pageEdge() = captureEdge("post_detail") { Page(short) }
+
+    @Test
+    fun longThread() = capture("post_detail_thread") { Page(long) }
+
+    @Test
+    fun longThreadEdge() = captureEdge("post_detail_thread") { Page(long) }
+
+    @Test
+    fun noReplies() = capture("post_detail_noreplies") { Page(none) }
+
+    @Test
+    fun noRepliesEdge() = captureEdge("post_detail_noreplies") { Page(none) }
+
+    @androidx.compose.runtime.Composable
+    private fun Page(thread: ThreadState) {
+        PostPage(
+            listState = rememberLazyListState(),
             post = main,
-            thread = ThreadState.Ready(
-                Conversation(
-                    ancestors = emptyList(),
-                    main = main,
-                    continuation = emptyList(),
-                    replies = listOf(listOf(reply)),
-                    host = "www.linkedin.com"
-                )
-            ),
+            thread = thread,
             onOpenProfile = { _, _ -> },
             onOpenPost = {},
             onRetry = {},

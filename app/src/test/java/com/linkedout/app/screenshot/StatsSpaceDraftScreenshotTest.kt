@@ -24,7 +24,8 @@ import com.linkedout.app.core.model.Conversation
 import com.linkedout.app.core.model.Post
 import com.linkedout.app.core.model.PostStats
 import com.linkedout.app.di.appModule
-import com.linkedout.app.feature.post.ConversationView
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.linkedout.app.feature.post.PostPage
 import com.linkedout.app.feature.post.ThreadState
 import com.linkedout.app.ui.component.Avatar
 import com.linkedout.app.ui.component.BoldButton
@@ -87,9 +88,8 @@ class StatsSpaceDraftScreenshotTest : ScreenshotBase() {
 
     @Test
     fun now() = capture("stats_space_now") {
-        ConversationView(
-            onBack = {},
-            onShare = {},
+        PostPage(
+            listState = rememberLazyListState(),
             post = main,
             thread = ThreadState.Ready(
                 Conversation(

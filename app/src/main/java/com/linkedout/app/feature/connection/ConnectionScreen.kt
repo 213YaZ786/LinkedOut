@@ -2,22 +2,14 @@ package com.linkedout.app.feature.connection
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Scaffold
-import androidx.compose.ui.graphics.Color
-import com.linkedout.app.feature.BarAction
-import com.linkedout.app.ui.component.BarTitle
-import com.linkedout.app.ui.component.FloatingTopBar
-import com.linkedout.app.ui.component.plus
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import com.linkedout.app.ui.component.FloatingFrame
+import com.linkedout.app.ui.component.FloatingTop
+import com.linkedout.app.ui.component.PageGutter
 import com.linkedout.app.ui.component.ZoneSurface
 import com.linkedout.app.ui.component.navigationBarBottom
 import com.linkedout.app.navigation.LocalReadableInset
@@ -36,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.linkedout.app.core.network.HostThrottle
 import com.linkedout.app.data.linkedin.LinkedInHost
-import com.linkedout.app.data.linkedin.ProfilePageParser
 import com.linkedout.app.ui.icon.LinkedOutIcons
 import org.koin.compose.koinInject
 
@@ -53,46 +44,39 @@ import org.koin.compose.koinInject
  * its state, whether the referrer retry was needed and whether the offscreen
  * browser had to take over, is what belongs on this screen once it exists.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+// "Connection" bare and pinned in FloatingFrame's top, the page scrolling under it and fading out, as LinkedOut's
+// SearchScreen.kt:139-144, from Frontr's
+// https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/search/SearchScreen.kt#SearchScreen
+// No bar and no arrow: the system back leaves the page (onBack stays for the NavHost). The bar had no action to move.
+// The throttle is a parameter so the screenshot test draws the real screen with a pause set.
+// not ported: SearchScreen's field, results, MediaViewer and focusRequester (Connection has one pane of state).
 @Composable
-fun ConnectionScreen(onBack: () -> Unit) {
-    val throttle: HostThrottle = koinInject()
+fun ConnectionScreen(onBack: () -> Unit, throttle: HostThrottle = koinInject()) {
     val cooldownMs = throttle.cooldownRemainingMs(LinkedInHost.HOST)
 
-    // Ported from MTGA's DiagnosticsScreen: the bar folds away going down and returns going up, the list full screen
-    // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/diagnostics/DiagnosticsScreen.kt#DiagnosticsScreen).
-    // A page that fits does not fold it (pageCanScroll, read at each drag).
-    // It returns only at the list's top, never over what is read (requests.md point 60).
-    // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#exitUntilCollapsedScrollBehavior
     val listState = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { pageCanScroll(listState) })
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        // The page's ground is painted under the whole app, see MainActivity.
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        // The list owns the navigation bar in its content padding, the bar clears the status bar itself.
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            FloatingTopBar(
-                scrollBehavior = scrollBehavior,
-                title = { BarTitle("Connection") },
-                navigationIcon = { BarAction(LinkedOutIcons.ArrowBack, "Back", onBack) }
-            )
-        }
+    FloatingFrame(
+        bottom = navigationBarBottom(),
+        scroll = listState,
+        softEdge = true,
+        top = { FloatingTop("Connection") }
     ) { padding ->
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
+        // Horizontal padding rather than a narrower list, so a drag in
+        // the margins of a wide window scrolls too.
         contentPadding = PaddingValues(
             start = LocalReadableInset.current,
             end = LocalReadableInset.current,
-            bottom = navigationBarBottom()
-        ).plus(padding)
+            top = padding.calculateTopPadding(),
+            bottom = padding.calculateBottomPadding()
+        )
     ) {
         item(key = "host") {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            // One side gutter, PageGutter, as every page; the title's row above starts on the same line.
+            modifier = Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ZoneSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
@@ -100,21 +84,25 @@ fun ConnectionScreen(onBack: () -> Unit) {
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(LinkedInHost.HOST, style = MaterialTheme.typography.titleMedium)
-                    // "Ready" and "Pausing for N more seconds" cross through nothing, the draft's "pill" case: the old text
+                    Text("LinkedIn", style = MaterialTheme.typography.titleMedium)
+                    // "Ready" and "Paused after a rate limit" cross through nothing, the draft's "pill" case: the old text
                     // out in 90 ms, the new one in after it, never clipped while the size changes.
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedContentSamples.kt#SimpleAnimatedContentSample
                     // not ported: simpleAnimatedContentSample (the sample's function; its AnimatedContent is used inline)
                     // not ported: foo, bar, baz (the sample's own demo functions)
                     val contentState = if (cooldownMs > 0) {
-                        "Pausing for ${cooldownMs / 1000} more seconds after a rate limit"
+                        "Paused after a rate limit"
                     } else {
                         "Ready"
                     }
+                    // The old line out on the theme's fast effects spring, the new one in on its default effects spring
+                    // (Suite U19, 2026-12-03).
+                    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
+                    val motionScheme = MaterialTheme.motionScheme
                     AnimatedContent(
                         contentState,
                         transitionSpec = {
-                            (fadeIn(tween(110, delayMillis = 90)) togetherWith fadeOut(tween(90)))
+                            (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec()))
                                 .using(SizeTransform(clip = false))
                         }
                     ) {
@@ -122,18 +110,8 @@ fun ConnectionScreen(onBack: () -> Unit) {
                     }
                 }
             }
-
-            Text(
-                text = "LinkedOut contacts this one host and nothing else. " +
-                    "Pages are read as a logged out visitor, so what you see here " +
-                    "is what anyone would see without an account.",
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            Text(
-                text = "Profile selector set ${ProfilePageParser.SELECTOR_SET_VERSION}",
-                style = MaterialTheme.typography.bodySmall
-            )
+            // The host, the selector set and how pages are read go to the activity log, never on the page (the user,
+            // 2026-12-02, "ban, remove, everywhere").
         }
         }
     }

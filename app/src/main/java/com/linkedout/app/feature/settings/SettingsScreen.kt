@@ -19,16 +19,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
-import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Alignment
@@ -44,7 +35,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,7 +66,6 @@ import com.linkedout.app.ui.component.BoldButton
 import com.linkedout.app.ui.component.ChoiceDialog
 import com.linkedout.app.ui.component.FloatingFrame
 import com.linkedout.app.ui.component.FloatingTop
-import com.linkedout.app.ui.component.pageCanScroll
 import com.linkedout.app.ui.component.GlassSlider
 import com.linkedout.app.ui.component.LocalDockPadding
 import com.linkedout.app.ui.component.QuietButton
@@ -88,7 +77,6 @@ import com.linkedout.app.ui.component.SettingsSection
 import com.linkedout.app.ui.component.SettingsSectionTitle
 import com.linkedout.app.ui.component.SettingsSwitchTile
 import com.linkedout.app.ui.component.SettingsTile
-import com.linkedout.app.ui.component.SettingsTileDialogs
 import com.linkedout.app.ui.component.SettingsTileGrid
 import com.linkedout.app.ui.component.SideDockClearance
 import com.linkedout.app.ui.component.SyncFrequency
@@ -167,8 +155,13 @@ private fun keepLabel(days: Int): String = when (days) {
  * The "Update by itself" tile is the logic of Launcher's UpdateSourceRow
  * (https://github.com/213YaZ786/Launcher/blob/main/app/src/main/java/com/yaz/launcher/ui/component/UpdateSourceRow.kt#UpdateSourceRow).
  * The kit's UpdateSourceRow is a ListItem row, which does not fit a grid of tiles, so its logic is ported into the tile here.
+ * The title pinned, the page fading under it, a switch that only toggles, a setting whose parent is off not listed, the
+ * version and Reads as plain text after About's tiles: Frontr's SettingsContent (requests.md point 66).
+ * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/settings/SettingsScreen.kt#SettingsContent
  */
 // not ported: UpdateSourceRow (the kit's ListItem row, its logic lives in the "self" tile below)
+// not ported: Frontr's keepPlaceTile and appearanceTiles (its split for Robolectric's instrumentation; LinkedOut's screen
+// still fits in one function), its cachedImages tile and its Thanks line (Reddit's; LinkedOut has neither)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -187,9 +180,6 @@ fun SettingsScreen(
     val mutedLabel = if (mutedWords.isEmpty()) stringResource(R.string.muted_words_none)
     else pluralStringResource(R.plurals.muted_words, mutedWords.size, mutedWords.size)
     val context = LocalContext.current
-    // The top row folds away going down and returns going up, the content full screen, as MTGA's SettingsScreen
-    // (https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/settings/SettingsScreen.kt#SettingsScreen).
-    val statusTop = WindowInsets.statusBars.getTop(LocalDensity.current)
     val uriHandler = LocalUriHandler.current
     val haptics = rememberHaptics()
     // The guide's tile says how many steps are left, read from the system as the guide reads them.
@@ -216,8 +206,6 @@ fun SettingsScreen(
         onDispose { lifecycle.removeObserver(observer) }
     }
     var dialog by rememberSaveable { mutableStateOf(OpenDialog.NONE) }
-    // The tile whose long press is open (its id), "" when none.
-    var tileId by rememberSaveable { mutableStateOf("") }
     var sectionId by rememberSaveable { mutableStateOf(APPEARANCE.id) }
     val section = SECTIONS.first { it.id == sectionId }
     // On a phone every section starts folded; the one open stays open across a turn of the screen.
@@ -227,14 +215,7 @@ fun SettingsScreen(
     // list on a phone, the chosen section's page on a wide window (it starts at the top again for each section).
     val compactScroll = rememberScrollState()
     val detailScroll = rememberSaveable(sectionId, saver = ScrollState.Saver) { ScrollState(0) }
-    // Whether the window is wide, written by the BoxWithConstraints below, so a drag reads the scroll state
-    // FloatingFrame really scrolls (pageCanScroll): a page that fits does not fold the top row.
-    // It returns only at the page's top, never over what is read (requests.md point 60).
-    // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#exitUntilCollapsedScrollBehavior
-    var wideWindow by remember { mutableStateOf(false) }
-    val topBarScroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
-        canScroll = { pageCanScroll(if (wideWindow) detailScroll else compactScroll) }
-    )
+    // not ported: topBarScroll (exitUntilCollapsedScrollBehavior, Frontr's point 50: the title stays)
 
     LaunchedEffect(Unit) { viewModel.measureStorage() }
 
@@ -324,60 +305,59 @@ fun SettingsScreen(
         READING to listOf(
             SettingsSwitchTile(
                 id = "keepPlace", name = "Keep my place", title = "Keep my place", icon = LinkedOutIcons.BookmarkRounded,
-                summary = "Home opens where you left it.",
+                summary = "Home opens where you left it",
                 checked = settings.keepPlace, onChange = viewModel::setKeepPlace
             )
         ),
         APPEARANCE to listOf(
             SettingsSwitchTile(
                 id = "black", name = "Pure black", title = "Pure black", icon = SettingsIcons.Night,
-                summary = "Deeper blacks in dark mode. Easier on the battery with OLED screens.",
+                summary = "Deeper blacks at night",
                 checked = settings.pureBlack, enabled = settings.themeMode != ThemeMode.LIGHT,
                 onChange = viewModel::setPureBlack
             ),
             SettingsSwitchTile(
                 id = "glass", name = "Glass effects", title = "Glass effects", icon = SettingsIcons.AutoAwesome,
-                summary = "Zones and floating buttons in liquid glass, over a soft light in your wallpaper's colours.",
+                summary = "Liquid glass over your wallpaper's colours",
                 checked = settings.glass, onChange = viewModel::setGlass
             ),
             SettingsSwitchTile(
                 id = "counts", name = "Counts", title = "Show counts", icon = LinkedOutIcons.Heart,
-                summary = "Replies, reposts, likes and views under each post.",
+                summary = "Replies, reposts and likes under each post",
                 checked = settings.showCounts, onChange = viewModel::setShowCounts
             ),
             SettingsSwitchTile(
                 id = "compact", name = "Compact posts", title = "Compact posts", icon = SettingsIcons.GridView,
-                summary = "Tighter spacing, smaller avatars and shorter pictures. More posts on screen.",
+                summary = "More posts on screen",
                 checked = settings.compactPosts, onChange = viewModel::setCompactPosts
             ),
             SettingsSwitchTile(
                 id = "square", name = "Square avatars", title = "Square avatars", icon = LinkedOutIcons.Person,
-                summary = "Rounded squares instead of circles.",
+                summary = "Rounded squares instead of circles",
                 checked = settings.squareAvatars, onChange = viewModel::setSquareAvatars
             )
         ),
         MEDIA to listOf(
             SettingsSwitchTile(
                 id = "mediaWifi", name = "Media on Wi-Fi", title = "Media on Wi-Fi only", icon = SettingsIcons.Wifi,
-                summary = "On mobile data, pictures and videos wait for a tap. Avatars still load.",
+                summary = "On mobile data, media waits for a tap",
                 checked = settings.mediaOnWifiOnly, onChange = viewModel::setMediaOnWifiOnly
             ),
             SettingsSwitchTile(
                 id = "autoplay", name = "Autoplay", title = "Play videos automatically", icon = LinkedOutIcons.Play,
-                summary = "Videos and GIFs play silently in the list as you scroll, and start " +
-                    "when opened. Never on mobile data while Wi-Fi only is on.",
+                summary = "Silently, as you scroll",
                 checked = settings.autoplayVideos, onChange = viewModel::setAutoplayVideos
             ),
             SettingsSwitchTile(
                 id = "muted", name = "Start muted", title = "Start videos muted", icon = LinkedOutIcons.VolumeOff,
-                summary = "Sound stays off until you tap the speaker.",
+                summary = "Sound off until you tap the speaker",
                 checked = settings.startMuted, onChange = viewModel::setStartMuted
             )
         ),
         BACKGROUND to listOf(
             SettingsSwitchTile(
                 id = "sync", name = "New posts", title = "Check for new posts", icon = LinkedOutIcons.Refresh,
-                summary = "Keeps Home up to date and saves new posts, even when the app is closed.",
+                summary = "Even when the app is closed",
                 checked = settings.backgroundSync,
                 onChange = { enabled ->
                     viewModel.setBackgroundSync(enabled)
@@ -388,17 +368,17 @@ fun SettingsScreen(
             ),
             SettingsSwitchTile(
                 id = "syncWifi", name = "Wi-Fi only", title = "Wi-Fi only", icon = SettingsIcons.Wifi,
-                summary = "Uses no mobile data for background checks.",
+                // Not drawn with Check for new posts off (the kit's isVisible), as Notify and Frequency.
+                summary = "No mobile data for background checks",
                 checked = settings.syncOnWifiOnly, enabled = settings.backgroundSync,
                 onChange = viewModel::setWifiOnly
             ),
             SettingsSwitchTile(
                 id = "notify", name = "Notify", title = "Notify about new posts", icon = LinkedOutIcons.Bell,
                 summary = when {
-                    !settings.backgroundSync -> "Needs \"Check for new posts\"."
-                    settings.notifyNewPosts && !notificationsAllowed ->
-                        "Blocked in Android settings. Tap to allow."
-                    else -> "A notification for each new post Home would show, grouped, one sound per check."
+                    !settings.backgroundSync -> "Needs Check for new posts"
+                    settings.notifyNewPosts && !notificationsAllowed -> "Blocked by Android"
+                    else -> "Grouped, one sound per check"
                 },
                 // Shown off while Android blocks it, so a tap then means
                 // "make it work" and leads to the permission or Android's page.
@@ -413,7 +393,7 @@ fun SettingsScreen(
                 summary = when {
                     !present -> "Store is not installed"
                     !own -> "Store updates this app"
-                    else -> "Turn off to let Store update LinkedOut."
+                    else -> "Off lets Store update LinkedOut"
                 },
                 checked = !present || own, enabled = present,
                 onChange = { on ->
@@ -436,7 +416,7 @@ fun SettingsScreen(
             SettingsActionTile(
                 id = "textSize", name = "Text size", title = "Text size", icon = SettingsIcons.FormatSize,
                 value = textScaleLabel(settings.textScale),
-                summary = textScaleLabel(settings.textScale) + ", on top of Android's font size",
+                summary = textScaleLabel(settings.textScale),
                 onClick = { dialog = OpenDialog.TEXT_SIZE }
             )
         ),
@@ -466,27 +446,20 @@ fun SettingsScreen(
             SettingsActionTile(
                 id = "linkedInLinks", name = "LinkedIn links", title = "Open LinkedIn links in LinkedOut", icon = SettingsIcons.Link,
                 value = if (linkedInLinksOn) "On" else "Off",
-                summary = if (linkedInLinksOn) {
-                    "On. linkedin.com and lnkd.in links open here."
-                } else {
-                    "Off. Turn on \"Open supported links\" and add the linkedin.com " +
-                        "links. Sharing a link to LinkedOut works either way."
-                },
+                summary = if (linkedInLinksOn) "linkedin.com links open here" else "Turn on Open supported links",
                 onClick = { openLinkSettings(context) }
             )
         ),
-        BACKGROUND to listOf(
+        // Shown only while Check for new posts is on, as the kit hides the switch tiles that depend on it (androidx
+        // Preference's setVisible, iOS's Settings):
+        // https://github.com/androidx/androidx/blob/androidx-main/preference/preference/src/main/java/androidx/preference/Preference.java#setVisible
+        BACKGROUND to listOfNotNull(
             SettingsActionTile(
                 id = "frequency", name = "Frequency", title = "Frequency", icon = SettingsIcons.Timer,
                 value = intervalLabel(settings.syncIntervalMinutes),
-                summary = if (settings.backgroundSync) {
-                    "Checks run " + intervalLabel(settings.syncIntervalMinutes).replaceFirstChar { it.lowercase() } + "."
-                } else {
-                    "Needs \"Check for new posts\"."
-                },
-                // Depends on the switch above: a tap then only explains.
-                onClick = if (settings.backgroundSync) ({ dialog = OpenDialog.FREQUENCY }) else ({ tileId = "frequency" })
-            )
+                summary = "Checks run " + intervalLabel(settings.syncIntervalMinutes).replaceFirstChar { it.lowercase() },
+                onClick = { dialog = OpenDialog.FREQUENCY }
+            ).takeIf { settings.backgroundSync }
         ),
         STORAGE to listOf(
             SettingsActionTile(
@@ -497,12 +470,12 @@ fun SettingsScreen(
             ),
             SettingsActionTile(
                 id = "savedPosts", name = "Saved posts", title = "Saved posts", icon = LinkedOutIcons.Delete,
-                value = storageSize ?: measuring, summary = storageSize?.let { "$it. Tap to delete." } ?: measuring,
+                value = storageSize ?: measuring, summary = storageSize ?: measuring,
                 onClick = { dialog = OpenDialog.CLEAR }
             ),
             SettingsActionTile(
                 id = "savedMedia", name = "Saved media", title = "Saved media", icon = LinkedOutIcons.Download,
-                value = mediaSize ?: measuring, summary = mediaSize?.let { "$it. Tap to browse." } ?: measuring,
+                value = mediaSize ?: measuring, summary = mediaSize ?: measuring,
                 onClick = onOpenSavedMedia
             )
         ),
@@ -510,31 +483,31 @@ fun SettingsScreen(
             SettingsActionTile(
                 id = "cookies", name = "Browsing data", title = "Browsing data", icon = LinkedOutIcons.Delete,
                 value = cookiesText,
-                summary = if (guestCookies == 0) "No cookies held." else "$guestCookies cookies from LinkedIn. Tap to delete.",
+                summary = if (guestCookies == 0) "No cookies" else "$guestCookies cookies from LinkedIn",
                 onClick = { dialog = OpenDialog.COOKIES }
             )
         ),
         YOUR_LIST to listOf(
             SettingsActionTile(
                 id = "export", name = "Export", title = "Export accounts", icon = SettingsIcons.Upload,
-                value = "To a file", summary = "To a file, to keep or to move to another phone.",
+                value = "To a file", summary = "Accounts and folders, to a file",
                 onClick = { exporter.launch("linkedout-accounts.json") }
             ),
             SettingsActionTile(
                 id = "import", name = "Import", title = "Import accounts", icon = LinkedOutIcons.Download,
-                value = "From a file", summary = "An export, or one profile address per line.",
+                value = "From a file", summary = "A LinkedOut export or profile links",
                 onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
             )
         ),
         SUPPORT to listOf(
             SettingsActionTile(
                 id = "connection", name = "Connection check", title = "Connection check", icon = SettingsIcons.Wifi,
-                value = "LinkedIn", summary = "Whether www.linkedin.com answers LinkedOut right now.",
+                value = "LinkedIn", summary = "Whether LinkedIn answers now",
                 onClick = onOpenConnection
             ),
             SettingsActionTile(
                 id = "log", name = "Activity log", title = "Activity log", icon = SettingsIcons.Code,
-                value = "Open", summary = "What LinkedOut did lately, to report a problem.",
+                value = "Open", summary = "What LinkedOut did lately",
                 onClick = onOpenDebugLog
             )
         ),
@@ -554,7 +527,7 @@ fun SettingsScreen(
             ),
             SettingsActionTile(
                 id = "version", name = "LinkedOut", title = "LinkedOut ${BuildConfig.VERSION_NAME}", icon = LinkedOutIcons.Info,
-                value = BuildConfig.VERSION_NAME, summary = "Read public LinkedIn posts with no account, no tracking and no ads."
+                value = BuildConfig.VERSION_NAME, summary = "No account, no tracking, no ads"
             ),
             SettingsActionTile(
                 id = "source", name = "Source code", title = "Source code", icon = SettingsIcons.Code,
@@ -563,7 +536,7 @@ fun SettingsScreen(
             ),
             SettingsActionTile(
                 id = "reads", name = "Reads", title = "Reads", icon = SettingsIcons.Dns,
-                value = "www.linkedin.com", summary = "One host, www.linkedin.com, as a guest. No account, no API key."
+                value = "LinkedIn", summary = "LinkedIn, as a guest"
             )
         )
     )
@@ -572,7 +545,7 @@ fun SettingsScreen(
     val page: @Composable ColumnScope.(SettingsSection) -> Unit = { which ->
         SettingsSectionTitle(which.title)
         val list: List<SettingsTile> = sectionTiles(which, tiles, actions)
-        if (list.isNotEmpty()) SettingsTileGrid(list) { tileId = it.id }
+        if (list.isNotEmpty()) SettingsTileGrid(list)
     }
 
     // The window decides: a list and a page side by side from Medium up, as a phone held upright
@@ -580,31 +553,19 @@ fun SettingsScreen(
     // still needs its room when the readable column no longer clears it (see LinkedOutApp's clearsPill).
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = WidthClass.of(maxWidth) != WidthClass.COMPACT
-        SideEffect { wideWindow = wide }
         val inset = LocalReadableInset.current
         val dockRoom = if (wide && inset >= SideDockClearance) SideDockClearance else 0.dp
         val dockPadding = LocalDockPadding.current
         CompositionLocalProvider(LocalReadableInset provides if (wide) 0.dp else inset) {
-            Box(
-                Modifier.fillMaxSize().padding(start = dockRoom)
-                    .nestedScroll(topBarScroll.nestedScrollConnection)
-            ) {
+            Box(Modifier.fillMaxSize().padding(start = dockRoom)) {
+                // Frontr's point 50: the title never moves (no scroll behaviour), the sections fade under it (softEdge).
+                // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/settings/SettingsScreen.kt#SettingsContent
                 FloatingFrame(
                     bottom = 0.dp,
                     scroll = if (wide) detailScroll else compactScroll,
-                    // The content runs whole under the window's top while the row folds.
-                    softEdge = false,
-                    // https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/settings/SettingsScreen.kt#SettingsScreen
+                    softEdge = true,
                     // "Settings" small and centred on the top line, no large title: the sections start 16 dp under it.
-                    // not ported: SettingsScreen (the screen is this file's own, only its header is changed), MTGA's dock padding, its sources section and tiles (X only)
-                    top = {
-                        Box(
-                            Modifier
-                                // The row and the status bar's height, so it leaves the window whole.
-                                .onSizeChanged { topBarScroll.state.heightOffsetLimit = -(it.height + statusTop).toFloat() }
-                                .offset { IntOffset(0, topBarScroll.state.heightOffset.roundToInt()) }
-                        ) { FloatingTop("Settings") }
-                    }
+                    top = { FloatingTop("Settings") }
                 ) { padding ->
                     if (wide) {
                         SettingsListDetail(
@@ -629,7 +590,7 @@ fun SettingsScreen(
                             Spacer(Modifier.height(16.dp))
                             SettingsFoldedSections(SECTIONS, open = openSection, onOpen = { openId = it?.id.orEmpty() }) { which ->
                                 val list: List<SettingsTile> = sectionTiles(which, tiles, actions)
-                                if (list.isNotEmpty()) SettingsTileGrid(list) { tileId = it.id }
+                                if (list.isNotEmpty()) SettingsTileGrid(list)
                             }
                             Spacer(Modifier.height(24.dp))
                             // The floating dock covers the bottom: the last section stays above it.
@@ -639,10 +600,6 @@ fun SettingsScreen(
                 }
             }
         }
-    }
-
-    (tiles.values.flatten() + actions.values.flatten()).firstOrNull { it.id == tileId }?.let { tile ->
-        SettingsTileDialogs(tile, onDismiss = { tileId = "" })
     }
 
     when (dialog) {
@@ -711,9 +668,6 @@ fun SettingsScreen(
             onDismissRequest = { dialog = OpenDialog.NONE },
             refuseObscuredTaps = true,
             title = { Text("Clear saved posts?") },
-            text = {
-                Text("Posts saved on this phone will be deleted. They load again the next time you open an account.")
-            },
             confirmButton = {
                 BoldButton(filled = true, onClick = {
                     viewModel.clearSavedPosts()
@@ -729,12 +683,9 @@ fun SettingsScreen(
             refuseObscuredTaps = true,
             title = { Text("Clear browsing data?") },
             text = {
-                Text(
-                    "Both cookie stores are erased, the app's own and the browser engine's. " +
-                        "LinkedOut will visit LinkedIn as a first time visitor again, and " +
-                        "LinkedIn refuses some pages to a visitor it does not recognise, " +
-                        "so an account that loads today may stop loading."
-                )
+                // Both cookie stores are erased, the app's own and the browser engine's, and LinkedIn refuses some
+                // pages to a first time visitor: the one consequence the reader needs before choosing.
+                Text("Some profiles may stop loading")
             },
             confirmButton = {
                 BoldButton(filled = true, onClick = {

@@ -260,7 +260,7 @@ class MutedWordsDraftScreenshotTest : ScreenshotBase() {
                 .padding(top = statusBarTop(), start = LocalReadableInset.current, end = LocalReadableInset.current)
         ) {
             SettingsSectionTitle("Reading")
-            SettingsTileGrid(tiles) {}
+            SettingsTileGrid(tiles)
         }
     }
 }

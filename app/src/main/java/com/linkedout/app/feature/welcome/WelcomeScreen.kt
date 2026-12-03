@@ -75,8 +75,8 @@ import com.linkedout.app.sync.NewPostNotifier
 import com.linkedout.app.ui.component.ChoiceDialog
 import com.linkedout.app.ui.component.LoadingMark
 import com.linkedout.app.ui.component.SetupTile
-import com.linkedout.app.ui.component.SetupTileDialog
 import com.linkedout.app.ui.component.SetupTileGrid
+import com.linkedout.app.ui.component.StartCookie
 import com.linkedout.app.ui.component.SyncFrequency
 import com.linkedout.app.ui.icon.LinkedOutIcons
 import org.koin.androidx.compose.koinViewModel
@@ -203,12 +203,10 @@ private fun rememberSetup(): Setup {
         SetupTile(
             id = "media", name = "Save media", title = "Save media", icon = LinkedOutIcons.Download,
             state = if (mediaBlocked) "Saved, no progress bar" else autoDownloadLabel(current.autoDownloadMedia),
-            summary = if (mediaBlocked) {
-                "Android blocks this app's notifications, so a saving shows no progress bar. Tap to open its notification page."
-            } else {
-                "Posts saved on the phone open again offline. It is the one setting that spends your data, " +
-                    "off until you choose otherwise."
-            },
+            // One short fact, as Frontr's guide (the state already says when Android blocks the progress bar). LinkedOut
+            // keeps what it saves in its own folder for reading offline (OfflineMedia), not in Pictures and Movies.
+            // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/welcome/WelcomeScreen.kt#rememberSetupTiles
+            summary = "Pictures and videos open offline",
             done = true, required = false,
             error = mediaBlocked,
             onClick = { if (mediaBlocked) openNotificationSettings(context) else dialog.value = OpenDialog.MEDIA }
@@ -219,7 +217,7 @@ private fun rememberSetup(): Setup {
         SetupTile(
             id = "refresh", name = "Refresh at launch", title = "Refresh at launch", icon = SettingsIcons.Timer,
             state = current.launchRefresh.tile,
-            summary = "When the app opens, a feed is read again once its last read is older than this. Tap to choose.",
+            summary = "Feeds older than this are read again",
             done = true, required = false,
             onClick = { dialog.value = OpenDialog.LAUNCH_REFRESH }
         ),
@@ -230,8 +228,7 @@ private fun rememberSetup(): Setup {
                 current.updates == UpdateMode.INSTALL && !canInstall -> "Installs not allowed"
                 else -> updatesLabel(current.updates)
             },
-            summary = "When a new version is out, LinkedOut can tell you, or install it when you leave the app. " +
-                "Android's permission to install is needed once.",
+            summary = "Tell you, or install when you leave the app",
             done = viaStore || current.updates != UpdateMode.INSTALL || canInstall, required = false,
             error = !viaStore && current.updates == UpdateMode.INSTALL && !canInstall,
             onClick = {
@@ -250,12 +247,7 @@ private fun rememberSetup(): Setup {
                 notifyLate -> "Checks may be late"
                 else -> "Notify me"
             },
-            summary = when {
-                notifyBlocked -> "Android blocks this app's notifications. Tap to open its notification page."
-                notifyLate -> "Android may hold the checks back while the app is closed. Tap to allow it."
-                else -> "A notification when the accounts you follow post. LinkedOut then checks in the background, " +
-                    "which costs battery."
-            },
+            summary = "Checks in the background, uses battery",
             done = !notifyOn || (canNotify && exempt), required = false,
             error = notifyBlocked || (notifyOn && !canNotify) || notifyLate,
             onClick = {
@@ -269,8 +261,7 @@ private fun rememberSetup(): Setup {
         SetupTile(
             id = "links", name = "LinkedIn links", title = "LinkedIn links", icon = SettingsIcons.Link,
             state = if (linksOn) "On" else "Off",
-            summary = "linkedin.com links tapped anywhere open in LinkedOut once Android's \"Open supported links\" " +
-                "is on for it. Tap to open that page.",
+            summary = "Open linkedin.com links in LinkedOut",
             done = linksOn, required = false,
             onClick = { openLinkSettings(context) }
         )
@@ -312,17 +303,12 @@ fun WelcomeScreen(
     val reopened = remember { store.current.welcomeSeen }
     val setup = rememberSetup()
     val steps = setup.tiles
-    // The tile whose long press is open (its id), "" when none.
-    var explained by rememberSaveable { mutableStateOf("") }
     val close = { setup.dialog.value = OpenDialog.NONE }
 
     // Start lands on Accounts while nobody is followed, where an address is pasted (the old guide's last Next): MainTabs'
-    // onStart decides, it holds the account list and closes the guide with the reveal.
-    WelcomeContent(steps, reopened, onStart = onStart) { explained = it.id }
-
-    steps.firstOrNull { it.id == explained }?.let { tile ->
-        SetupTileDialog(tile, onDismiss = { explained = "" })
-    }
+    // onStart decides, it holds the account list and closes the guide with the reveal. A tile's long press does what its
+    // tap does (the kit's TileFace), so no pane explains it, as Frontr's WelcomeScreen.
+    WelcomeContent(steps, reopened, onStart = onStart)
 
     when (setup.dialog.value) {
         OpenDialog.NONE -> Unit
@@ -370,7 +356,7 @@ fun WelcomeScreen(
  * app's title and SetupTileGrid take their place), the pinned footer (Start ends the block).
  */
 @Composable
-internal fun WelcomeContent(tiles: List<SetupTile>, reopened: Boolean, onStart: (origin: Offset) -> Unit, onExplain: (SetupTile) -> Unit = {}) {
+internal fun WelcomeContent(tiles: List<SetupTile>, reopened: Boolean, onStart: (origin: Offset) -> Unit) {
     val steps = tiles
     // WhatsNewView's body: the scrolling content is a block centred in the window when shorter than it (the viewport is
     // the minimum height of the block). Drawn over the whole window, so it keeps clear of the system bars itself.
@@ -400,7 +386,7 @@ internal fun WelcomeContent(tiles: List<SetupTile>, reopened: Boolean, onStart: 
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
                 Spacer(Modifier.height(24.dp))
-                SetupTileGrid(steps, onExplain)
+                SetupTileGrid(steps)
                 Spacer(Modifier.height(40.dp))
                 StartCookie(description = if (reopened) "Done" else "Start", onClick = onStart)
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))

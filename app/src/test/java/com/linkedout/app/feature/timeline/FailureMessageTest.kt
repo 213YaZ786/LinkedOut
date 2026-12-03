@@ -17,17 +17,13 @@ class FailureMessageTest {
 
     @Test
     fun deviceIgnoresCounts() {
-        assertEquals(
-            "You are offline" to "Saved posts stay readable. New ones load when you are back online.",
-            message(listOf(offline, offline), 10)
-        )
+        assertEquals("You are offline" to "", message(listOf(offline, offline), 10))
     }
 
     @Test
     fun networkCountsOutOfFollowed() {
         assertEquals(
-            "Your connection does not reach LinkedIn" to
-                "2 of 10 profiles were not updated. Their saved posts stay readable.",
+            "Your connection does not reach LinkedIn" to "2 of 10 profiles not updated",
             message(listOf(dns, dns), 10)
         )
     }
@@ -35,8 +31,7 @@ class FailureMessageTest {
     @Test
     fun hostAdvisesWaiting() {
         assertEquals(
-            "LinkedIn is holding back guests" to
-                "3 of 40 profiles were not updated. Their saved posts stay readable. Try again in a few minutes.",
+            "LinkedIn is blocking guests" to "3 of 40 profiles not updated",
             message(listOf(rate, rate, rate), 40)
         )
     }
@@ -44,8 +39,7 @@ class FailureMessageTest {
     @Test
     fun upstreamSaysNothingToAGuest() {
         assertEquals(
-            "Some profiles are not public" to
-                "2 of 5 profiles show nothing to a guest. Their saved posts stay readable.",
+            "Some profiles are not public" to "2 of 5 profiles not updated",
             message(listOf(gone, gone), 5)
         )
     }
@@ -53,15 +47,14 @@ class FailureMessageTest {
     @Test
     fun appCouldNotRead() {
         assertEquals(
-            "LinkedOut could not read some pages" to
-                "2 of 5 profiles were not updated. Their saved posts stay readable.",
+            "LinkedOut could not read some pages" to "2 of 5 profiles not updated",
             message(listOf(parse, parse), 5)
         )
     }
 
     @Test
     fun majorityWins() {
-        assertEquals("LinkedIn is holding back guests", message(listOf(dns, rate, rate), 9).first)
+        assertEquals("LinkedIn is blocking guests", message(listOf(dns, rate, rate), 9).first)
     }
 
     @Test
@@ -71,36 +64,21 @@ class FailureMessageTest {
             "Your connection does not reach LinkedIn",
             message(listOf(gone, dns, rate, parse), 9).first
         )
-        assertEquals("LinkedIn is holding back guests", message(listOf(gone, rate), 9).first)
+        assertEquals("LinkedIn is blocking guests", message(listOf(gone, rate), 9).first)
         assertEquals("Some profiles are not public", message(listOf(parse, gone), 9).first)
     }
 
     @Test
     fun singular() {
-        assertEquals(
-            "1 of 8 profiles was not updated. Their saved posts stay readable.",
-            message(listOf(dns), 8).second
-        )
-        assertEquals(
-            "1 of 8 profiles shows nothing to a guest. Their saved posts stay readable.",
-            message(listOf(gone), 8).second
-        )
+        assertEquals("1 of 8 profiles not updated", message(listOf(dns), 8).second)
+        assertEquals("1 of 8 profiles not updated", message(listOf(gone), 8).second)
     }
 
     @Test
     fun unknownFollowedCount() {
-        assertEquals(
-            "3 profiles were not updated. Their saved posts stay readable.",
-            message(listOf(dns, dns, dns), 0).second
-        )
-        assertEquals(
-            "2 profiles show nothing to a guest. Their saved posts stay readable.",
-            message(listOf(gone, gone), 1).second
-        )
-        assertEquals(
-            "1 profile was not updated. Their saved posts stay readable.",
-            message(listOf(dns), 0).second
-        )
+        assertEquals("3 profiles not updated", message(listOf(dns, dns, dns), 0).second)
+        assertEquals("2 profiles not updated", message(listOf(gone, gone), 1).second)
+        assertEquals("1 profile not updated", message(listOf(dns), 0).second)
     }
 
     @Test

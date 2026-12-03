@@ -3,10 +3,8 @@ package com.linkedout.app.core.common
 /**
  * Turns an AppError into something a human reads, plus the action that
  * actually helps. Kept out of the UI so it can be unit tested and localised.
- *
- * Every text here assumes one host. There is no pool to fall back to and no
- * volunteer running a server, so nothing promises that LinkedOut will try
- * somewhere else: it cannot.
+ * The explanation is one short fact, or empty when the headline says it all (then nothing is drawn for it).
+ * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/core/common/ErrorMessages.kt#ErrorPresentation
  */
 data class ErrorPresentation(
     val headline: String,
@@ -15,14 +13,11 @@ data class ErrorPresentation(
 )
 
 /**
- * Try again, or nothing to do but wait. An error with nothing to offer says
- * so in words rather than showing a button that leads nowhere.
- *
- * There used to be a third, a check to pass by hand. LinkedIn never asks the
- * reader for one: the wall it puts up is passed by the offscreen engine or
- * not at all, so the button only ever offered work that was not theirs.
+ * Try again, the activity log, or nothing to do but wait. OPEN_LOG is drawn as Try again on a page (ErrorPanel): the
+ * log is for reporting a problem and stays in Settings.
+ * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/core/common/ErrorMessages.kt#ErrorAction
  */
-enum class ErrorAction { RETRY, NONE }
+enum class ErrorAction { RETRY, OPEN_LOG, NONE }
 
 /**
  * A vanity name fit to print, or null. Blank when a post page hit the wall and
@@ -32,125 +27,122 @@ enum class ErrorAction { RETRY, NONE }
 private fun named(handle: String): String? =
     handle.takeIf { it.isNotBlank() && !it.contains('.') }
 
+/**
+ * No status code, host, number of seconds, selector set, exception text or pointer to the activity log in what a
+ * reader sees (the user, 2026-12-02, "ban, remove, everywhere"): the headline alone, or a line only when it is
+ * something the reader can do. LinkedIn's own reasons (a sign in wall, an empty page) go to the activity log.
+ * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/core/common/ErrorMessages.kt#present
+ * not ported: PageNotFound and PageUnavailable (LinkedOut's mapper keeps AccountNotFound(host) for a call with no
+ * handle, which FeedRepository reads to retry a person as a company: [named] tells the page from the profile instead).
+ */
 fun AppError.present(): ErrorPresentation = when (this) {
     AppError.Offline -> ErrorPresentation(
-        headline = "No internet connection",
-        explanation = "Saved posts are still readable. New ones load as soon as you are back online.",
+        headline = "You are offline",
+        explanation = "",
         action = ErrorAction.RETRY
     )
 
     is AppError.DnsFailure -> ErrorPresentation(
-        headline = "Can't reach $host",
-        explanation = "The name does not resolve from this network. A work or school " +
-            "connection, or a filter on the phone, can do that.",
-        action = ErrorAction.NONE
+        headline = "Can't reach LinkedIn",
+        explanation = "",
+        action = ErrorAction.RETRY
     )
 
     is AppError.TlsFailure -> ErrorPresentation(
-        headline = "Connection to $host is not secure",
-        explanation = "The connection could not be verified, so LinkedOut stopped rather than take a risk. " +
-            "This can happen on public or work Wi-Fi.",
-        action = ErrorAction.NONE
+        headline = "The connection is not secure",
+        explanation = "",
+        action = ErrorAction.OPEN_LOG
     )
 
     is AppError.Timeout -> ErrorPresentation(
-        headline = "$host is too slow",
-        explanation = "It did not answer within ${millis / 1000} seconds. Try again in a moment.",
+        headline = "LinkedIn is slow to answer",
+        explanation = "",
         action = ErrorAction.RETRY
     )
 
     is AppError.ClientRefused -> if (status == 999) {
         // LinkedIn's denial code. It is aimed at the address you are reading
-        // from, not at this profile, so there is no spelling to check and no
-        // setting to change. Asking again is what makes it last longer, which
-        // is why this offers nothing to tap.
+        // from, not at this profile, and asking again is what makes it last
+        // longer, which is why this offers nothing to tap.
         ErrorPresentation(
-            headline = "LinkedIn is refusing requests",
-            explanation = "It answers this way when a reader with no account asks for too much. " +
-                "It clears by itself, usually within a few minutes. LinkedOut has stopped asking " +
-                "in the meantime, and asking again would only make it last longer.",
+            headline = "LinkedIn is blocking guests",
+            explanation = "Try again in a few minutes",
             action = ErrorAction.NONE
         )
     } else {
         ErrorPresentation(
-            headline = "$host turned LinkedOut away",
-            explanation = "LinkedIn refused the request, which it does to readers with no account. " +
-                "Waiting a while is the only thing that helps.",
-            action = ErrorAction.NONE
+            headline = if (status == 200) "LinkedIn's page couldn't be read" else "LinkedIn refused the request",
+            explanation = "",
+            action = ErrorAction.OPEN_LOG
         )
     }
 
     is AppError.ChallengeRequired -> when (kind) {
         ChallengeKind.WAF_BLOCK -> ErrorPresentation(
-            headline = "$host is blocking LinkedOut",
-            explanation = "The request was stopped before the page. There is nothing to do on your " +
-                "side except try later.",
+            headline = "LinkedIn is blocking the app",
+            explanation = "Try again later",
             action = ErrorAction.NONE
         )
         else -> ErrorPresentation(
-            headline = "$host put up its sign in wall",
-            explanation = "LinkedOut reads the page behind it on its own and does not always get " +
-                "through on the first try. Trying again often works.",
+            headline = "LinkedIn asked for a sign in",
+            explanation = "",
             action = ErrorAction.RETRY
         )
     }
 
+    // No automatic retry exists, so this must not promise one: the throttle
+    // sends nothing until the cooldown is over.
     is AppError.RateLimited -> ErrorPresentation(
-        headline = "Too many requests",
-        // No automatic retry exists, so this must not promise one. What is
-        // true is that the throttle refuses to send anything until the
-        // cooldown is over.
-        explanation = retryAfterSeconds
-            ?.let { "$host asked LinkedOut to wait $it seconds. Nothing is sent until then." }
-            ?: "$host asked LinkedOut to slow down. Nothing is sent until it lifts.",
+        headline = "Asked to slow down",
+        explanation = "Try again in a few minutes",
         action = ErrorAction.NONE
     )
 
     is AppError.ServerError -> ErrorPresentation(
-        headline = "$host has a problem",
-        explanation = "LinkedIn itself failed, not your phone or your connection. Try again later.",
+        headline = "LinkedIn is having trouble",
+        explanation = "",
         action = ErrorAction.RETRY
     )
 
-    is AppError.AccountNotFound -> ErrorPresentation(
-        // The mapper falls back to the host when a 404 arrives with no handle
-        // in hand, and a host has a dot in it, so "No profile at
-        // in/www.linkedin.com" is what a naive template would print.
-        headline = named(handle)?.let { "No profile at in/$it" } ?: "That page does not exist",
-        explanation = "Check the address. The part after /in/ has to match exactly, hyphens and " +
-            "trailing characters included. The profile may also have been renamed or deleted.",
+    // The mapper falls back to the host when a 404 arrives with no handle in
+    // hand: the page is named then, never the host.
+    is AppError.AccountNotFound -> if (named(handle) != null) ErrorPresentation(
+        headline = "This profile is not there",
+        explanation = "Check its address",
+        action = ErrorAction.NONE
+    ) else ErrorPresentation(
+        headline = "This page is not there",
+        explanation = "",
         action = ErrorAction.NONE
     )
 
     is AppError.AccountUnavailable -> ErrorPresentation(
-        headline = named(handle)?.let { "Can't show in/$it" } ?: "Can't show this page",
-        explanation = reason ?: "This profile shows nothing to a reader without an account.",
+        headline = if (named(handle) != null) "This profile is not public" else "This page is not available",
+        explanation = "",
         action = ErrorAction.NONE
     )
 
     is AppError.PostUnavailable -> ErrorPresentation(
         headline = "This post can't be shown",
-        explanation = reason?.let { "$host says: $it" }
-            ?: "It may have been deleted, or its author may have made the profile private.",
+        explanation = "",
         action = ErrorAction.NONE
     )
 
     is AppError.ParseFailure -> ErrorPresentation(
         headline = "This page can't be read",
-        explanation = "$host changed its layout and LinkedOut can't read it yet, with selector " +
-            "set $selectorSetVersion. An app update will fix it.",
-        action = ErrorAction.NONE
+        explanation = "",
+        action = ErrorAction.OPEN_LOG
     )
 
     is AppError.StorageFailure -> ErrorPresentation(
-        headline = "Couldn't save on this phone",
-        explanation = "LinkedOut could not read or write its saved posts. Check that the phone has free space.",
+        headline = "Saved posts couldn't be used",
+        explanation = "Check the phone's free space",
         action = ErrorAction.RETRY
     )
 
     is AppError.Unknown -> ErrorPresentation(
-        headline = "Something went wrong",
-        explanation = "LinkedOut ran into something unexpected. The Activity log in Settings has details you can share.",
-        action = ErrorAction.NONE
+        headline = "Something unexpected happened",
+        explanation = "",
+        action = ErrorAction.OPEN_LOG
     )
 }

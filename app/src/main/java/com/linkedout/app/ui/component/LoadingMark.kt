@@ -1,8 +1,6 @@
 package com.linkedout.app.ui.component
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
@@ -91,6 +89,9 @@ fun LoadingMark(
     // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation-core/samples/src/main/java/androidx/compose/animation/core/samples/AnimatableSamples.kt#AnimatableAnimateToGenericsType
     // not ported: AnimatableAnimateToGenericsType's tap detection and Offset (the target is the loop's time or the pull, not a touch)
     // not ported: LoadingMark's feathers (FEATHERS, FeatherInk, FeatherArt, drawFeather: LinkedOut keeps its own handwritten "out")
+    // The glide to a gesture's progress moves the pen: the theme's fast spatial spring (Suite U19, 2026-12-03).
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
+    val motionScheme = MaterialTheme.motionScheme
     val currentProgress by rememberUpdatedState(progress)
     val clock = remember { Animatable(if (running) 0f else currentProgress() * WRITTEN) }
     LaunchedEffect(running) {
@@ -105,7 +106,7 @@ fun LoadingMark(
             }
         } else {
             // A gesture only writes: the pen goes as far as the pull, never past the written word.
-            snapshotFlow { currentProgress() * WRITTEN }.collectLatest { clock.animateTo(it, tween(90, easing = LinearEasing)) }
+            snapshotFlow { currentProgress() * WRITTEN }.collectLatest { clock.animateTo(it, motionScheme.fastSpatialSpec()) }
         }
     }
 
