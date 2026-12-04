@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -436,9 +437,10 @@ private fun PostBody(
                 ) {
                     Avatar(url = post.avatarUrl, name = post.authorName, size = 48.dp)
                     Column {
+                        // A name from the network takes its own direction (point 71, as PostCard's NameRow).
                         Text(
                             post.authorName.ifBlank { "@${post.authorHandle}" },
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content),
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -457,10 +459,18 @@ private fun PostBody(
                 val annotated = remember(post.id, post.text, post.links, linkColor) {
                     linkify(post.text, post.links, linkColor) { onOpenProfile(it, AccountKind.PERSON) }
                 }
+                // The text's first strong letter sets its direction, on the page's width (point 71):
+                // https://github.com/androidx/androidx/blob/androidx-main/compose/ui/ui-text/src/commonMain/kotlin/androidx/compose/ui/text/style/TextDirection.kt#Content
+                // The replies are PostCards, which do the same.
                 SelectionContainer {
                     Text(
                         annotated,
-                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 27.sp)
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 18.sp,
+                            lineHeight = 27.sp,
+                            textDirection = TextDirection.Content
+                        ),
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }

@@ -117,7 +117,12 @@ data class Settings(
     /** Home opens where it was left (reader kit KeptPlace); a file without the field reads true. */
     val keepPlace: Boolean = true,
     /** Hide read, per feed (the folder's name, "" for All); a feed missing from the table is off, a file without it reads empty. */
-    val hideRead: Map<String, Boolean> = emptyMap()
+    val hideRead: Map<String, Boolean> = emptyMap(),
+    /**
+     * Search's recent searches, the newest first, at most ten (point 71), as Frontr's SettingsStore keeps them for its
+     * SearchViewModel. settings.json lies in filesDir, which the backup and transfer rules leave out: on the phone only.
+     */
+    val recentSearches: List<String> = emptyList()
 )
 
 /**

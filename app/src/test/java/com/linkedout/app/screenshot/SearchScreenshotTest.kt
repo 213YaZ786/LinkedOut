@@ -105,6 +105,47 @@ class SearchScreenshotTest : ScreenshotBase() {
         Page(SearchUiState(query = "accessibility team", loaded = true, savedCount = 1_204, results = manyResults), "accessibility team")
     }
 
+    // Point 71 (3): the field empty over the recent searches, the newest first, the longest one a whole question; then
+    // the same in Arabic, right to left. Written as this class's empty() above, the list given to SearchContent as
+    // Now in Android's RecentSearchesBodyPreview gives its queries
+    // (https://github.com/android/nowinandroid/blob/main/feature/search/impl/src/main/kotlin/com/google/samples/apps/nowinandroid/feature/search/impl/SearchScreen.kt#RecentSearchesBodyPreview).
+    // not ported: the preview's NiaTheme and its own query list (ScreenshotBase draws the app's theme; the queries are
+    // what a LinkedIn reader types)
+    private val recentSearchQueries = listOf(
+        "accessibility", "@sundarpichai",
+        "which team shipped live captions in forty languages and how long did the work take", "hiring", "Microsoft"
+    )
+
+    private val arabicQueries = listOf("الطاقة الشمسية", "نورة", "من قاد فريق الترجمة الفورية إلى أربعين لغة ومتى بدأ العمل", "توظيف")
+
+    @androidx.compose.runtime.Composable
+    private fun Recent(queries: List<String>) {
+        SearchContent(
+            state = SearchUiState(query = "", loaded = true, savedCount = 1_204, results = emptyList()),
+            typed = "",
+            showCounts = true,
+            onQueryChange = {},
+            onOpenPost = {},
+            onOpenProfile = { _, _ -> },
+            onDownload = { _, _ -> },
+            focusRequest = false,
+            recentSearchQueries = queries
+        )
+    }
+
+    @Test
+    fun recent() = capture("search_recent") { Recent(recentSearchQueries) }
+
+    @Test
+    fun recentEdge() = captureEdge("search_recent") { Recent(recentSearchQueries) }
+
+    @Test
+    fun recentArabic() = capture("search_recent_arabic") {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
+        ) { Recent(arabicQueries) }
+    }
+
     @androidx.compose.runtime.Composable
     private fun Page(state: SearchUiState, typed: String) {
         SearchContent(

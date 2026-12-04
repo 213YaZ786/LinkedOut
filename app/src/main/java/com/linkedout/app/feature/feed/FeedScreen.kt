@@ -102,10 +102,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.linkedout.app.core.media.MediaDownloader
 import com.linkedout.app.data.settings.SettingsStore
+import com.linkedout.app.data.read.ReadPosts
 import com.linkedout.app.core.model.AccountKind
 import com.linkedout.app.core.model.Feed
 import com.linkedout.app.core.model.MediaItem
@@ -162,6 +164,9 @@ fun FeedScreen(
     val downloader: MediaDownloader = koinInject()
     val settingsStore: SettingsStore = koinInject()
     val settings by settingsStore.settings.collectAsState()
+    // The posts Home has seen go by, dimmed here too (point 71); unknown until the file is read.
+    val readPosts: ReadPosts = koinInject()
+    val read by readPosts.state.collectAsState()
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
@@ -355,6 +360,7 @@ fun FeedScreen(
                         onOpenLink = { uriHandler.openUri(it) },
                         onDownload = { downloader.download(it, post.authorHandle, post.permalink) },
                         showStats = settings.showCounts,
+                        read = read.ready && post.id in read.ids,
                         // A profile's own posts do not open the profile already shown; a repost or a quote of someone else does.
                         onOpenProfile = onOpenProfile.takeIf { !post.authorHandle.equals(handle, ignoreCase = true) },
                         onOpenMedia = { index -> viewing = post.media to index },
@@ -525,9 +531,13 @@ internal fun ProfileHeader(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     // DisplayName.tsx: the name wraps, capped here at 2 lines; a company's the same.
+                    // The name, the headline and the bio come from the network: their first strong letter sets their
+                    // direction (point 71), the headline and the bio on the page's width so a short Arabic one sits on
+                    // the right, as MTGA's ProfileHeader.
+                    // https://github.com/androidx/androidx/blob/androidx-main/compose/ui/ui-text/src/commonMain/kotlin/androidx/compose/ui/text/style/TextDirection.kt#Content
                     Text(
                         name ?: "@$handle",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLarge.copy(textDirection = TextDirection.Content),
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -536,16 +546,25 @@ internal fun ProfileHeader(
                     (if (company) feed?.currentCompany else feed?.headline)?.let {
                         Text(
                             it,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
                 feed?.stats?.followers?.let { ProfileHeaderMetrics(it) }
                 // The about text as the bio, four lines at most.
-                feed?.bio?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis) }
+                feed?.bio?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 val place = feed?.location
                 val employer = if (company) null else feed?.currentCompany
                 val school = feed?.school

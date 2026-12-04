@@ -10,6 +10,8 @@
         <item quantity="other">%d words</item>
     </plurals>
     <string name="muted_words_none">None</string>
+    <!-- TalkBack's state of a post already read, its text dimmed in a feed. -->
+    <string name="post_read">Read</string>
     <plurals name="saved_files">
         <item quantity="one">%d file</item>
         <item quantity="other">%d files</item>

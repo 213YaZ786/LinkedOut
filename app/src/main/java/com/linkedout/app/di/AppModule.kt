@@ -121,7 +121,7 @@ val appModule = module {
     viewModel { JobsViewModel(get(), get()) }
     viewModel { JobDetailViewModel(get()) }
     viewModel { PostDetailViewModel(get(), get()) }
-    viewModel { SearchViewModel(get()) }
+    viewModel { SearchViewModel(get(), get()) }
     viewModel { FeedViewModel(get(), get(), get(), get()) }
     viewModel { SavedMediaViewModel(get()) }
     viewModel { TimelineViewModel(get(), get(), get(), get(), get()) }

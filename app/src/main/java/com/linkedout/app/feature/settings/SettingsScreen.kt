@@ -86,6 +86,7 @@ import com.linkedout.app.ui.component.rememberHaptics
 import com.linkedout.app.ui.icon.LinkedOutIcons
 import com.linkedout.app.ui.theme.TEXT_SCALES
 import com.linkedout.app.ui.theme.textScaleLabel
+import com.linkedout.app.ui.theme.textScaleOf
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import androidx.compose.ui.res.pluralStringResource
@@ -625,7 +626,8 @@ fun SettingsScreen(
         OpenDialog.TEXT_SIZE -> ChoiceDialog(
             title = "Text size",
             options = TEXT_SCALES.map { it to textScaleLabel(it) },
-            selected = settings.textScale,
+            // A 0.9 stored by an older version shows Default chosen (point 71).
+            selected = textScaleOf(settings.textScale),
             onPick = viewModel::setTextScale,
             onDismiss = { dialog = OpenDialog.NONE }
         )

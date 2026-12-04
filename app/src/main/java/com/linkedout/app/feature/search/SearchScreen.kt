@@ -52,6 +52,16 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import com.linkedout.app.data.read.ReadPosts
+import com.linkedout.app.ui.component.BoldIconButton
+import com.linkedout.app.ui.component.QuietButton
 
 /**
  * Search through every post saved on this phone, instantly and offline.
@@ -70,6 +80,10 @@ fun SearchScreen(
     val downloader: MediaDownloader = koinInject()
     val settingsStore: SettingsStore = koinInject()
     val settings by settingsStore.settings.collectAsState()
+    val recentSearchQueries by viewModel.recentSearchQueries.collectAsState()
+    // A read post's text dimmed among the results as in the feeds (point 71); unknown until the file is read.
+    val readPosts: ReadPosts = koinInject()
+    val read by readPosts.state.collectAsState()
     SearchContent(
         state = state,
         typed = typed,
@@ -77,7 +91,12 @@ fun SearchScreen(
         onQueryChange = viewModel::setQuery,
         onOpenPost = onOpenPost,
         onOpenProfile = onOpenProfile,
-        onDownload = { item, post -> downloader.download(item, post.authorHandle, post.permalink) }
+        onDownload = { item, post -> downloader.download(item, post.authorHandle, post.permalink) },
+        recentSearchQueries = recentSearchQueries,
+        onSearchTriggered = viewModel::onSearchTriggered,
+        onRemoveItemClick = viewModel::onRemoveItemClick,
+        onClearRecentSearches = viewModel::clearRecentSearches,
+        readIds = if (read.ready) read.ids else emptySet()
     )
 }
 
@@ -101,7 +120,12 @@ internal fun SearchContent(
     onOpenPost: (Post) -> Unit,
     onOpenProfile: (String, AccountKind) -> Unit,
     onDownload: (MediaItem, Post) -> Unit,
-    focusRequest: Boolean = true
+    focusRequest: Boolean = true,
+    recentSearchQueries: List<String> = emptyList(),
+    onSearchTriggered: (String) -> Unit = {},
+    onRemoveItemClick: (String) -> Unit = {},
+    onClearRecentSearches: () -> Unit = {},
+    readIds: Set<String> = emptySet()
 ) {
     val uriHandler = LocalUriHandler.current
     val focus = LocalFocusManager.current
@@ -171,7 +195,11 @@ internal fun SearchContent(
                     }
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+                // A search is remembered when it is submitted, as NiA's onSearchTriggered on the keyboard's action.
+                keyboardActions = KeyboardActions(onSearch = {
+                    onSearchTriggered(typed)
+                    focus.clearFocus()
+                }),
                 focusRequester = focusRequester,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -204,12 +232,33 @@ internal fun SearchContent(
                 }
             }
 
+            // The field empty: the recent searches, as NiA's EmptyQuery state draws RecentSearchesBody; none, nothing.
+            // https://github.com/android/nowinandroid/blob/main/feature/search/impl/src/main/kotlin/com/google/samples/apps/nowinandroid/feature/search/impl/SearchScreen.kt#SearchScreen
+            // not ported: SearchScreen's other states (SearchNotReadyBody, EmptySearchResultBody, SearchResultBody: the
+            // hint and the results below), its SearchToolbar (the field above) and its view model's collection
+            if (typed.isBlank() && recentSearchQueries.isNotEmpty()) {
+                item(key = "recent") {
+                    RecentSearchesBody(
+                        recentSearchQueries = recentSearchQueries,
+                        onClearRecentSearches = onClearRecentSearches,
+                        onRecentSearchClicked = {
+                            onQueryChange(it)
+                            onSearchTriggered(it)
+                            focus.clearFocus()
+                        },
+                        onRemoveItemClick = onRemoveItemClick,
+                        modifier = Modifier.animateItem()
+                    )
+                }
+            }
+
             // Each result keeps its key and glides to its new place when the query changes the list.
             // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/samples/src/main/java/androidx/compose/foundation/samples/LazyDslSamples.kt#AnimateItemSample
             // not ported: AnimateItemSample (its "Add new item" and "Shuffle" Buttons, the list of strings and Column, the rows here are the posts and the query moves them)
             items(state.results, key = { it.id }) { post ->
                 PostCard(
                     post = post,
+                    read = post.id in readIds,
                     onClick = {
                         focus.clearFocus()
                         onOpenPost(post)
@@ -226,6 +275,81 @@ internal fun SearchContent(
                     modifier = Modifier.animateItem()
                 )
             }
+        }
+    }
+}
+
+/**
+ * The recent searches under an empty field (point 71): Now in Android's RecentSearchesBody (its bold title, then each
+ * query a row whose tap searches it again, the clear action), each row Bluesky's SearchHistoryItem (the query, then a
+ * round action "Remove <q>" at its end) and Bluesky's "Clear all" under the title's list; rows on the page's gutter.
+ * https://github.com/android/nowinandroid/blob/main/feature/search/impl/src/main/kotlin/com/google/samples/apps/nowinandroid/feature/search/impl/SearchScreen.kt#RecentSearchesBody
+ * https://github.com/bluesky-social/social-app/blob/main/src/screens/Search/components/SearchHistory.tsx#SearchHistory
+ * not ported: NiA's IconButton for the clear (the kit's QuietButton "Clear all" instead, under the list), its inner
+ * LazyColumn (the rows are one item of the page's list) and headlineSmall (bodyLarge, the field's own size)
+ * not ported: SearchHistory's selectedProfiles, RecentProfileItem and onProfileClick (LinkedOut searches its saved
+ * posts: the typed text alone is kept)
+ * not ported: parseHistoryEntry and countActiveFilters (LinkedOut's search has no filters), the analytics metric
+ * not ported: Prompt.Basic (Clear all asks nothing: the words are the reader's own, typed again at no cost)
+ */
+@Composable
+private fun RecentSearchesBody(
+    recentSearchQueries: List<String>,
+    onClearRecentSearches: () -> Unit,
+    onRecentSearchClicked: (String) -> Unit,
+    onRemoveItemClick: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = PageGutter),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "Recent searches",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+        )
+        recentSearchQueries.forEach { recentSearch ->
+            SearchHistoryItem(
+                q = recentSearch,
+                onPress = { onRecentSearchClicked(recentSearch) },
+                onRemove = { onRemoveItemClick(recentSearch) }
+            )
+        }
+        QuietButton(onClick = onClearRecentSearches, modifier = Modifier.padding(top = 8.dp)) {
+            Text("Clear all")
+        }
+    }
+}
+
+/**
+ * One recent search, Bluesky's SearchHistoryItem: the whole query a button that searches it again ("Search for <q>"),
+ * the round remove action at its end ("Remove <q>").
+ * https://github.com/bluesky-social/social-app/blob/main/src/screens/Search/components/SearchHistory.tsx#SearchHistoryItem
+ * not ported: SearchHistoryItem's filter count chip (no filters here)
+ */
+@Composable
+private fun SearchHistoryItem(q: String, onPress: () -> Unit, onRemove: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .clip(MaterialTheme.shapes.large)
+                .clickable(onClickLabel = "Search for $q", onClick = onPress)
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(q, style = MaterialTheme.typography.bodyLarge)
+        }
+        BoldIconButton(onClick = onRemove) {
+            Icon(LinkedOutIcons.Close, contentDescription = "Remove $q")
         }
     }
 }

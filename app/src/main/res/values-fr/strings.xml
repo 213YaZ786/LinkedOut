@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- TalkBack's state of a post already read, its text dimmed in a feed. -->
+    <string name="post_read">Lu</string>
+</resources>

@@ -34,10 +34,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import com.linkedout.app.R
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -85,6 +91,8 @@ fun PostCard(
     onOpenMedia: (index: Int) -> Unit = {},
     showStats: Boolean = true,
     unread: Boolean = false,
+    /** Already read (ReadPosts): in a feed the text is dimmed; the post's own page leaves it false (point 71). */
+    read: Boolean = false,
     /** Opens the author (a person's profile, a company's page) from the name row and the photo; null leaves the header without a tap. */
     onOpenProfile: ((String, AccountKind) -> Unit)? = null,
     /** The words typed in Search, marked in the text; empty marks nothing. */
@@ -133,10 +141,29 @@ fun PostCard(
                 NameRow(post, unread, Modifier.weight(1f))
             }
 
+            // A read post's text (point 71), as Infinity's onBindViewHolder (AGPL-3.0, this part stays under it):
+            // https://github.com/Docile-Alligator/Infinity-For-Reddit/blob/master/app/src/main/java/ml/docilealligator/infinityforreddit/adapters/PostRecyclerViewAdapter.java#L678-L690
+            // `if (mHandleReadPost && post.isRead()) titleTextView.setTextColor(mReadPostTitleColor)`: here the theme's
+            // onSurfaceVariant on the text, as Frontr's PostCard sets it on its title and body
+            // (https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/ui/component/PostCard.kt#PostCard);
+            // the name line, the media and the counts keep their colours. A LinkedIn post has no title: its text is the body.
+            // not ported: setItemViewBackgroundColor (the card's ground stays the zone's), mDisplaySubredditName's icon
+            // load through Glide (the card's Avatar draws the author's picture already), getItem and currentPosition (a
+            // list row); Frontr's title, ContentHider, showsMoreAction and onOpenUser (a LinkedIn card has none of them here).
+            val readPostTitleColor = if (read) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified
             if (post.text.isNotBlank()) {
                 // The words typed in Search marked, as Frontr's PostCard draws its body (rememberMarkedText).
                 // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/ui/ui-text/samples/src/main/java/androidx/compose/ui/text/samples/AnnotatedStringBuilderSamples.kt#AnnotatedStringBuilderWithStyleSample
-                Text(rememberMarkedText(post.text, marks), style = MaterialTheme.typography.bodyLarge)
+                // The text's first strong letter sets its direction (point 71), as a TextView's firstStrong does:
+                // https://github.com/androidx/androidx/blob/androidx-main/compose/ui/ui-text/src/commonMain/kotlin/androidx/compose/ui/text/style/TextDirection.kt#Content
+                // Unspecified resolves to the layout's Ltr (TextStyle.kt resolveTextDirection). The whole width lets
+                // the paragraph's Start put a short Arabic line on the right, as a match_parent TextView does.
+                Text(
+                    rememberMarkedText(post.text, marks),
+                    color = readPostTitleColor,
+                    style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             if (post.media.isNotEmpty()) {
@@ -169,6 +196,8 @@ fun PostCard(
         }
     }
     }
+    // TalkBack says "Read" in the card's state, as the text's colour shows it (Frontr's PostCard, a string here).
+    val readState = stringResource(R.string.post_read)
     Box(modifier) {
         // The tracker sits on the zone itself, after the padding, so its bounds are the zone HoldMenu lifts.
         zone(
@@ -176,7 +205,9 @@ fun PostCard(
                 .fillMaxWidth()
                 .padding(horizontal = PageGutter, vertical = ZoneGap)
                 .then(actions.tracker),
-            Modifier.combinedClickable(onClick = { tap.tick(); onClick() }, onLongClick = actions::open),
+            Modifier
+                .combinedClickable(onClick = { tap.tick(); onClick() }, onLongClick = actions::open)
+                .then(if (read) Modifier.semantics { stateDescription = readState } else Modifier),
             false
         )
         // The copy plays no film of its own: the inline player stays in the card below it.
@@ -227,9 +258,10 @@ private fun NameRow(post: Post, unread: Boolean, modifier: Modifier = Modifier) 
     // the handle and the time there, the headline when the profile parser gives it.
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // A name from the network takes its own direction (point 71, TextDirection.kt#Content as the body).
             Text(
                 post.authorName,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content),
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -244,15 +276,20 @@ private fun NameRow(post: Post, unread: Boolean, modifier: Modifier = Modifier) 
         // https://raw.githubusercontent.com/bluesky-social/social-app/main/src/view/com/util/PostMeta.tsx#PostMeta
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "@${post.authorHandle},",
+                "@${post.authorHandle}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false)
             )
+            // The comma starts the time, outside the clipped handle, which cut its tail (point 71, Frontr's point 62),
+            // as Frontr's NameRow sets ", $time" after "u/$author":
+            // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/ui/component/PostCard.kt#NameRow
+            // not ported: NameRow's exactTouch, commentUser and onOpenUser (the whole header opens the profile here),
+            // relatedHandle's "u/" line (LinkedIn names the author by its handle).
             Text(
-                " ${relativeTime(post.publishedAtMillis)}",
+                ", ${relativeTime(post.publishedAtMillis)}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -467,11 +504,13 @@ internal fun QuoteBlock(
                 )
             }
             if (text.isNotBlank()) {
+                // The quoted text takes its own direction on the quote's width (point 71, TextDirection.kt#Content).
                 Text(
                     text,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
                     maxLines = 6,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
             note?.let { NoteBlock(it, maxLines = 3) }
@@ -654,11 +693,13 @@ internal fun DocumentBlock(document: SharedDocument, authorHandle: String) {
                 Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
+                // The document's title from the network takes its own direction (point 71, TextDirection.kt#Content).
                 Text(
                     document.title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Content),
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Text(
                     documentLength(document.pageCount),
@@ -697,19 +738,22 @@ private fun LinkCardText(card: LinkCard, modifier: Modifier) {
         if (card.isArticle && card.imageUrl == null) {
             ArticleBadge(Modifier)
         }
+        // The page's title and text take their own direction on the card's width (point 71, TextDirection.kt#Content).
         Text(
             card.title,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Content),
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
         )
         card.description?.takeIf { it.isNotBlank() }?.let {
             Text(
                 it,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }

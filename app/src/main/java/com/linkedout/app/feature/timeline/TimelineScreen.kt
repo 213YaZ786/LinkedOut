@@ -565,6 +565,9 @@ fun TimelineScreen(
                             onDownload = { downloader.download(it, post.authorHandle, post.permalink) },
                             showStats = settings.showCounts,
                             unread = read.isUnread(post.id),
+                            // A read post's text dimmed (point 71), in Home, the folders, Liked and Archived; unknown
+                            // until the file is read.
+                            read = read.ready && post.id in read.ids,
                             onOpenProfile = onOpenProfile,
                             onOpenMedia = { index -> viewing = post to index },
                             // Posts arrive and merge while the list is on screen. Animating placement means a card
