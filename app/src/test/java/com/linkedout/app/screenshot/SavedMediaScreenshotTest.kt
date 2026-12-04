@@ -78,6 +78,24 @@ class SavedMediaScreenshotTest : ScreenshotBase() {
     @Test
     fun savedMediaEmptyEdge() = captureEdge("saved_media_empty") { Page(nothing) }
 
+    // Point 70: saved media of many accounts, drawn once scrolled by a swipe under a 48 dp status bar
+    // (ScreenshotBase's statusBarThenSwipe, after the post page's `scrolled`). The view model's own build over more files.
+    // Ported from https://github.com/213YaZ786/Frontr/blob/main/app/src/test/java/com/frontr/app/screenshot/PostPageScreenshotTest.kt#scrolled
+    // not ported: Frontr's comment lines (this page draws saved files)
+    private val manyFiles = files + (1..8).flatMap { n ->
+        val post = "73930000000000000%02d".format(n)
+        listOf(
+            SavedMediaViewModel.Auto("reader$n", post, 0, "/files/media/reader$n/${post}_0.jpg", 600_000),
+            SavedMediaViewModel.Auto("reader$n", post, 1, "/files/media/reader$n/${post}_1.jpg", 480_000),
+            SavedMediaViewModel.Auto("reader$n", post, 2, "/files/media/reader$n/${post}_2.mp4", 7_200_000)
+        )
+    }
+
+    private val manyGrid by lazy { SavedMediaViewModel.build(manyFiles, stills) }
+
+    @Test
+    fun scrolled() = capture("saved_media_scrolled", interact = ::statusBarThenSwipe, phoneOnly = true) { Page(manyGrid) }
+
     // Delete all, moved from the bar to the page's first row, still asks first: its confirmation opens on the tap.
     @Test
     fun deleteAllConfirms() {

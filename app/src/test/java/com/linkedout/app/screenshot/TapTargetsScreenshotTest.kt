@@ -123,6 +123,22 @@ class TapTargetsScreenshotTest : ScreenshotBase() {
         }) { FoldersScreen(onBack = {}) }
     }
 
+    // Point 70: the same folders with ten more accounts in Clients, Clients open (the page opens one folder at a time),
+    // drawn once scrolled by a swipe under a 48 dp status bar (ScreenshotBase's statusBarThenSwipe, after the post
+    // page's `scrolled`).
+    // Ported from https://github.com/213YaZ786/Frontr/blob/main/app/src/test/java/com/frontr/app/screenshot/PostPageScreenshotTest.kt#scrolled
+    // not ported: Frontr's comment lines (Folders draws its own zones)
+    @Test
+    fun foldersScrolled() {
+        seedFolders()
+        (1..10).forEach { n -> follow("reader-$n", "Reader $n", AccountKind.PERSON, "Clients") }
+        capture("folders_scrolled", interact = {
+            compose.onAllNodesWithText("Open")[0].performClick()
+            compose.waitForIdle()
+            statusBarThenSwipe()
+        }, phoneOnly = true) { FoldersScreen(onBack = {}) }
+    }
+
     // The cards are dated from the clock, as HomeTopDraftScreenshotTest does.
     private val now = System.currentTimeMillis()
 

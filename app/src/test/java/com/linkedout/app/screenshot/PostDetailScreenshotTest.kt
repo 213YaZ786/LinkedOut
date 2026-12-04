@@ -112,6 +112,22 @@ class PostDetailScreenshotTest : ScreenshotBase() {
     @Test
     fun noRepliesEdge() = captureEdge("post_detail_noreplies") { Page(none) }
 
+    // Scrolled by a real swipe up under a 48 dp status bar (point 70, Frontr's point 78): every row shows up to the
+    // window's top, no band under the status bar. statusBarThenSwipe, sendInsets and swipe are ScreenshotBase's.
+    // Ported from https://github.com/213YaZ786/Frontr/blob/main/app/src/test/java/com/frontr/app/screenshot/PostPageScreenshotTest.kt#scrolled
+    // not ported: Frontr's comment lines (CommentLine, Reddit's tree: LinkedIn's replies come as chains, longLines below)
+    @Test
+    fun scrolled() = capture("post_detail_scrolled", interact = ::statusBarThenSwipe) { Page(longLines) }
+
+    // Enough replies for the page to scroll on the tablet too, each a day old as the others.
+    private val longLines = ready(
+        ancestors = listOf(reply(3, "satyanadella", "Satya Nadella", "What are you most proud of shipping this year?")),
+        continuation = listOf(reply(4, "sundarpichai", "Sundar Pichai", "Part two: the tools behind it, and what comes next.")),
+        replies = listOf(listOf(one)) + (8..19).map { n ->
+            listOf(reply(n, "reader$n", "Reader $n", "Read it twice this morning, the captions and the new tools look fine so far."))
+        }
+    )
+
     @androidx.compose.runtime.Composable
     private fun Page(thread: ThreadState) {
         PostPage(

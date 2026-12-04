@@ -103,4 +103,4 @@ Links are checked before they open, after [URLCheck](https://github.com/Triangul
 
 Code is ported from [SparkButton](https://github.com/connyduck/sparkbutton) (Apache-2.0), [FlorisBoard](https://github.com/florisboard/florisboard) (Apache-2.0, the setup steps), [AndroidX](https://github.com/androidx/androidx) (Apache-2.0, the wavy progress and the grouped menu), [Dictionary](https://github.com/rdoeffinger/Dictionary) (Apache-2.0, the download manager query), [fetchaller-mcp](https://github.com/Averyy/fetchaller-mcp) (MIT, the job search parameters and cards) and [linkedin-easy-apply-bot](https://github.com/joaosilvalopes/linkedin-easy-apply-bot) (MIT, the result count).
 
-MIT licensed.
+MIT licensed, except the tab that scrolls its list back to the top when tapped again, taken from [Jerboa](https://github.com/LemmyNet/jerboa), which stays under AGPL-3.0. The terms of AGPL-3.0 apply to the app as built.

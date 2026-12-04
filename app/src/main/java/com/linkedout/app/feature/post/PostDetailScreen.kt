@@ -118,7 +118,10 @@ fun PostDetailScreen(
 
     // No top bar and no arrow (Frontr's point 54, LinkedOut's 68): the system back returns, Share and Copy link are among
     // the post's own buttons. The page's ground is painted under the whole app, see MainActivity; the list scrolls full
-    // screen, its top edge fading under the status bar as FloatingFrame's softEdge does for Settings and Search.
+    // screen with no fade at its top (point 70, Frontr's point 78): every row shows up to the window's top, under the
+    // status bar. PostPage turns FloatingFrame's softEdge off, the kit's own switch, as
+    // View.setVerticalFadingEdgeEnabled(false)
+    // (https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/view/View.java#setVerticalFadingEdgeEnabled).
     // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/post/PostDetailScreen.kt#PostDetailScreen
     // (Frontr's :137-176; onBack stays in the route's signature).
     val listState = rememberLazyListState()
@@ -170,9 +173,10 @@ fun PostDetailScreen(
 
 /**
  * The page itself, the screen's pieces over data handed in (the screenshot test draws it with fixed data): the frame
- * with its soft top edge under the status bar, then the conversation. The frame is the one SearchScreen uses; the body
- * is PostDetailScreen's former Scaffold content, as Frontr's PostPage (its :179-218), ported from
- * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/post/PostDetailScreen.kt#PostDetailScreen
+ * with no fade at its top, rows running under the status bar (point 70), then the conversation. The frame is the one
+ * SearchScreen uses; the body is PostDetailScreen's former Scaffold content, as Frontr's PostPage, ported from
+ * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/post/PostDetailScreen.kt#PostPage
+ * and https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/post/PostDetailScreen.kt#PostDetailScreen
  * not ported: PostDetailScreen (it is the screen above, kept as this file's own), ReplyCard (it lives in
  * ConversationView below); loadingMore, failedMore and onLoadMore (LinkedIn's guest page has no more-comments partial).
  */
@@ -189,7 +193,7 @@ internal fun PostPage(
     FloatingFrame(
         bottom = navigationBarBottom(),
         scroll = listState,
-        softEdge = true,
+        softEdge = false,
         top = {}
     ) { padding ->
         ConversationView(

@@ -142,6 +142,8 @@ fun TimelineScreen(
     onOpenSearch: () -> Unit,
     onOpenFolders: () -> Unit,
     onOpenProfile: (String, AccountKind) -> Unit,
+    /** Raised by a tap on Home's tab while Home is shown: the list goes back to its top (LinkedOutApp's go, point 70). */
+    scrollToTop: Int = 0,
     viewModel: TimelineViewModel = koinViewModel()
 ) {
     val loaded by viewModel.state.collectAsState()
@@ -204,6 +206,11 @@ fun TimelineScreen(
     val postIds = remember(state.posts) { state.posts.map { it.id } }
     val postTimes = remember(state.posts) { state.posts.map { it.publishedAtMillis } }
     val listState = rememberKeptPlace(state.folder ?: "", postIds, postTimes, 1, places, settings.keepPlace && special == null)
+    // Jerboa's lazyListState.animateScrollToItem(0) on its Home tab tapped again, as Frontr's TimelineScreen
+    // (https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/timeline/TimelineScreen.kt#TimelineScreen);
+    // LinkedOutApp's go cites Jerboa's BottomNavScreen. not ported: the rest of Frontr's TimelineScreen (this screen is
+    // LinkedOut's own, only the count is added).
+    LaunchedEffect(scrollToTop) { if (scrollToTop > 0) listState.animateScrollToItem(0) }
     var viewing by remember { mutableStateOf<Pair<Post, Int>?>(null) }
     var showFailures by remember { mutableStateOf(false) }
 

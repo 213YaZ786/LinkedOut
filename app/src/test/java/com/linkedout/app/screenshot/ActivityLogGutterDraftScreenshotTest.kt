@@ -158,6 +158,28 @@ class ActivityLogGutterDraftScreenshotTest : ScreenshotBase() {
         captureEdge("activity_log_gutter_draft", interact = ::settle) { DebugLogScreen(onBack = {}) }
     }
 
+    // Point 70: a long log, the three entries and twenty more, drawn once scrolled by a swipe under a 48 dp status bar
+    // (ScreenshotBase's statusBarThenSwipe, after the post page's `scrolled`).
+    // Ported from https://github.com/213YaZ786/Frontr/blob/main/app/src/test/java/com/frontr/app/screenshot/PostPageScreenshotTest.kt#scrolled
+    // not ported: Frontr's comment lines (the log draws its entries)
+    @Test
+    fun activityLogScrolled() {
+        record()
+        val log = GlobalContext.get().get<RequestLog>()
+        (1..20).forEach { n ->
+            log.record(
+                RequestLog.Entry(
+                    FIXED_NOW - 11_000 + n * 500L, RequestLog.Kind.PROFILE, "https://www.linkedin.com/in/reader$n/",
+                    httpStatus = 200, bodyBytes = 380_000 + n, durationMillis = 1_200L + n, outcome = "ok", detail = "12 posts read"
+                )
+            )
+        }
+        capture("activity_log_scrolled", interact = {
+            settle()
+            statusBarThenSwipe()
+        }, phoneOnly = true) { DebugLogScreen(onBack = {}) }
+    }
+
     // Nothing recorded: the real screen's own empty page (point 58).
     @Test
     fun activityLogEmpty() = capture("empty_views_activity_log_draft", interact = ::settle) { DebugLogScreen(onBack = {}) }

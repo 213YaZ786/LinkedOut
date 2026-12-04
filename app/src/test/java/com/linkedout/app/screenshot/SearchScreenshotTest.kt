@@ -84,6 +84,27 @@ class SearchScreenshotTest : ScreenshotBase() {
     @Test
     fun noMatchEdge() = captureEdge("search_nomatch") { Page(SearchUiState(query = "zzzq", loaded = true, savedCount = 1_204), "zzzq") }
 
+    // Point 70: results enough to scroll on a phone, drawn once scrolled by a swipe under a 48 dp status bar
+    // (ScreenshotBase's statusBarThenSwipe, after the post page's `scrolled`).
+    // Ported from https://github.com/213YaZ786/Frontr/blob/main/app/src/test/java/com/frontr/app/screenshot/PostPageScreenshotTest.kt#scrolled
+    // not ported: Frontr's comment lines (a search lists posts, manyResults below)
+    private val manyResults = results + (1..10).map { n ->
+        Post(
+            id = "73920000000000008%02d".format(n),
+            authorHandle = "reader$n",
+            authorName = "Reader $n",
+            text = "Our accessibility team read every note you sent, and the captions are better for it.",
+            publishedAtMillis = now - (n + 30) * 60 * 60 * 1000L,
+            permalink = "https://www.linkedin.com/posts/reader${n}_activity-73920000000000008%02d-ijkl".format(n),
+            stats = PostStats(replies = n, reposts = 2 * n, likes = 10 * n)
+        )
+    }
+
+    @Test
+    fun scrolled() = capture("search_scrolled", interact = ::statusBarThenSwipe, phoneOnly = true) {
+        Page(SearchUiState(query = "accessibility team", loaded = true, savedCount = 1_204, results = manyResults), "accessibility team")
+    }
+
     @androidx.compose.runtime.Composable
     private fun Page(state: SearchUiState, typed: String) {
         SearchContent(

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.heightIn
@@ -118,8 +119,16 @@ import org.koin.androidx.compose.koinViewModel
 fun AccountsScreen(
     onOpenFeed: (String, AccountKind) -> Unit,
     onOpenFolders: () -> Unit,
+    /** Raised by a tap on this tab while it is shown: the list goes back to its top (LinkedOutApp's go, point 70). */
+    scrollToTop: Int = 0,
     viewModel: AccountsViewModel = koinViewModel()
 ) {
+    val listState = rememberLazyListState()
+    // Jerboa's lazyListState.animateScrollToItem(0) on its tab tapped again, as Frontr's AccountsScreen
+    // (https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/accounts/AccountsScreen.kt#AccountsScreen);
+    // LinkedOutApp's go cites Jerboa's BottomNavScreen. not ported: the rest of Frontr's AccountsScreen (this screen is
+    // LinkedOut's own, only the count is added).
+    LaunchedEffect(scrollToTop) { if (scrollToTop > 0) listState.animateScrollToItem(0) }
     val rows by viewModel.rows.collectAsState()
     val folders by viewModel.folders.collectAsState()
     var filing by remember { mutableStateOf<AccountRow?>(null) }
@@ -292,6 +301,7 @@ fun AccountsScreen(
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = PageGutter + LocalReadableInset.current,
