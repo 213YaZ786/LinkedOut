@@ -1,0 +1,13 @@
+New
+An X, Bluesky or Reddit link opens in our reader.
+Recent searches.
+A post already read is dimmed.
+Tap the tab shown to go back to the top.
+Material 3 Expressive look, no glass edges.
+Pages without bars: the post, Search, Jobs, an offer, Connection.
+Error messages in one short line.
+
+Fixes
+A post's page shows up to the top.
+A post in Arabic reads from the right.
+The smallest text size is gone, too small to read.
