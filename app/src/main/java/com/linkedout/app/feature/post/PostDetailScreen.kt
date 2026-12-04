@@ -445,9 +445,13 @@ private fun PostBody(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        // The handle takes its own direction (point 72, as MTGA's PostBody, its point 81): its first
+                        // strong letter is the handle's, so it reads "@name" in a right-to-left layout too, never "name@".
+                        // The full date has its own line under the post, so the handle stands alone here.
+                        // https://github.com/androidx/androidx/blob/androidx-main/compose/ui/ui-text/src/commonMain/kotlin/androidx/compose/ui/text/style/TextDirection.kt#Content
                         Text(
                             "@${post.authorHandle}",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
