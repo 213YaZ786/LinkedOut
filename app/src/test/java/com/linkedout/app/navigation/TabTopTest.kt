@@ -1,7 +1,9 @@
 package com.linkedout.app.navigation
 
 import androidx.activity.ComponentActivity
-import androidx.compose.material3.LocalContentColor
+import com.linkedout.app.LinkedOutSurface
+import com.linkedout.app.data.settings.Settings
+import com.linkedout.app.data.settings.ThemeMode
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.Role
@@ -112,11 +114,8 @@ class TabTopTest {
         }
         runBlocking { koin.get<FeedCache>().write(Feed("member00", "Member 00", posts, "www.linkedin.com", now)) }
         compose.setContent {
-            LinkedOutTheme(darkTheme = false, dynamicColor = false) {
-                val look = rememberGlassLook(MaterialTheme.colorScheme, false, quiet = true)
-                CompositionLocalProvider(LocalGlass provides look, LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-                    LinkedOutApp()
-                }
+            LinkedOutSurface(Settings(themeMode = ThemeMode.LIGHT, glass = false), dynamicColor = false) {
+                LinkedOutApp()
             }
         }
         compose.mainClock.autoAdvance = false

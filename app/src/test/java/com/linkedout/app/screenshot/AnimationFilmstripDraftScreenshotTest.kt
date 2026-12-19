@@ -44,7 +44,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
+import com.linkedout.app.LinkedOutSurface
+import com.linkedout.app.data.settings.Settings
+import com.linkedout.app.data.settings.ThemeMode
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -180,22 +182,19 @@ class AnimationFilmstripDraftScreenshotTest : ScreenshotBase() {
         compose.mainClock.autoAdvance = false
         compose.activity.setContent {
             CompositionLocalProvider(LocalInspectionMode provides true) {
-                LinkedOutTheme(darkTheme = night, dynamicColor = false) {
-                    // The app's own look, quiet glass, as MainActivity and ScreenshotBase set it.
-                    val look = rememberGlassLook(MaterialTheme.colorScheme, true, quiet = true)
-                    CompositionLocalProvider(
-                        LocalGlass provides look,
-                        LocalContentColor provides MaterialTheme.colorScheme.onBackground
-                    ) {
-                        androidx.compose.runtime.key(picture) {
-                            Box(
-                                Modifier
-                                    .testTag("stage")
-                                    .size(width.dp, height.dp)
-                                    .clipToBounds()
-                                    .glassGround(look, MaterialTheme.colorScheme.background)
-                            ) { content(go.value) }
-                        }
+                // The app's own frame, as MainActivity and ScreenshotBase draw it.
+                LinkedOutSurface(Settings(themeMode = if (night) ThemeMode.DARK else ThemeMode.LIGHT), dynamicColor = false) {
+                    androidx.compose.runtime.key(picture) {
+                        // The stage is a fixed sample, not the app's root: its own ground, sized to it, keeps every
+                        // picture's ambient light where it was.
+                        val look = rememberGlassLook(MaterialTheme.colorScheme, true, quiet = true)
+                        Box(
+                            Modifier
+                                .testTag("stage")
+                                .size(width.dp, height.dp)
+                                .clipToBounds()
+                                .glassGround(look, MaterialTheme.colorScheme.background)
+                        ) { content(go.value) }
                     }
                 }
             }

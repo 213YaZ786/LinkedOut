@@ -3,7 +3,9 @@ package com.linkedout.app.screenshot
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.LocalContentColor
+import com.linkedout.app.LinkedOutSurface
+import com.linkedout.app.data.settings.Settings
+import com.linkedout.app.data.settings.ThemeMode
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -123,14 +125,10 @@ class LinkSheetExpandDraftScreenshotTest : ScreenshotBase() {
                 val picture = edgePictures++
                 compose.activity.setContent {
                     CompositionLocalProvider(LocalInspectionMode provides true) {
-                        LinkedOutTheme(darkTheme = false, dynamicColor = false) {
-                            val look = rememberGlassLook(MaterialTheme.colorScheme, true, quiet = true)
-                            CompositionLocalProvider(LocalGlass provides look, LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-                                key(picture) {
-                                    Box(Modifier.fillMaxSize().glassGround(look, MaterialTheme.colorScheme.background)) {
-                                        ReadableScroll { body() }
-                                    }
-                                }
+                        // The app's own frame, as ScreenshotBase draws it.
+                        LinkedOutSurface(Settings(themeMode = ThemeMode.LIGHT), dynamicColor = false) {
+                            key(picture) {
+                                ReadableScroll { body() }
                             }
                         }
                     }

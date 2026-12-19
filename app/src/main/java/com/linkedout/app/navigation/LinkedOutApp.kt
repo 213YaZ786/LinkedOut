@@ -231,8 +231,11 @@ private fun NavHostController.back() {
 @Composable
 private fun LinkedOutNavHost(navController: NavHostController) {
     // Transparent: the page's ground, with its ambient light when glass is
-    // on, is painted once under the whole app, see MainActivity.
-    Scaffold(containerColor = Color.Transparent) { innerPadding ->
+    // on, is painted once under the whole app, see MainActivity. The content colour is the page's text colour: a
+    // transparent container gives none, so a text with no colour of its own fell to black by night, as FrontrNavHost
+    // gives it.
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/navigation/FrontrApp.kt#FrontrNavHost
+    Scaffold(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) { innerPadding ->
         // The slides read the theme's spatial springs, the fades its effects springs, the way out on the fast ones
         // (Suite U19, 2026-12-03), as FrontrApp's NavHost.
         // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme

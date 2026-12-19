@@ -1,7 +1,9 @@
 package com.linkedout.app.ui.component
 
 import androidx.activity.ComponentActivity
-import androidx.compose.material3.LocalContentColor
+import com.linkedout.app.LinkedOutSurface
+import com.linkedout.app.data.settings.Settings
+import com.linkedout.app.data.settings.ThemeMode
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
@@ -79,17 +81,14 @@ class PostCardHeaderTapTest {
     private fun show(card: Post, withProfile: Boolean) {
         compose.setContent {
             CompositionLocalProvider(LocalInspectionMode provides true) {
-                LinkedOutTheme(darkTheme = false, dynamicColor = false) {
-                    val look = rememberGlassLook(MaterialTheme.colorScheme, true, quiet = true)
-                    CompositionLocalProvider(LocalGlass provides look, LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-                        PostCard(
-                            post = card,
-                            onClick = { clicks++ },
-                            onOpenLink = {},
-                            onDownload = {},
-                            onOpenProfile = if (withProfile) { handle, kind -> opened += handle to kind } else null
-                        )
-                    }
+                LinkedOutSurface(Settings(themeMode = ThemeMode.LIGHT), dynamicColor = false) {
+                    PostCard(
+                        post = card,
+                        onClick = { clicks++ },
+                        onOpenLink = {},
+                        onDownload = {},
+                        onOpenProfile = if (withProfile) { handle, kind -> opened += handle to kind } else null
+                    )
                 }
             }
         }

@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.LocalContentColor
+import com.linkedout.app.LinkedOutSurface
+import com.linkedout.app.data.settings.Settings
+import com.linkedout.app.data.settings.ThemeMode
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -217,20 +219,14 @@ class StartRevealDraftScreenshotTest : ScreenshotBase() {
         compose.mainClock.autoAdvance = false
         compose.activity.setContent {
             CompositionLocalProvider(LocalInspectionMode provides true) {
-                LinkedOutTheme(darkTheme = night, dynamicColor = false) {
-                    val look = rememberGlassLook(MaterialTheme.colorScheme, true, quiet = true)
-                    CompositionLocalProvider(
-                        LocalGlass provides look,
-                        LocalContentColor provides MaterialTheme.colorScheme.onBackground
-                    ) {
-                        Box(
-                            Modifier
-                                .testTag("stage")
-                                .fillMaxSize()
-                                .clipToBounds()
-                                .glassGround(look, MaterialTheme.colorScheme.background)
-                        ) { Reveal(go.value, state) }
-                    }
+                // The app's own frame, as ScreenshotBase draws it.
+                LinkedOutSurface(Settings(themeMode = if (night) ThemeMode.DARK else ThemeMode.LIGHT), dynamicColor = false) {
+                    Box(
+                        Modifier
+                            .testTag("stage")
+                            .fillMaxSize()
+                            .clipToBounds()
+                    ) { Reveal(go.value, state) }
                 }
             }
         }

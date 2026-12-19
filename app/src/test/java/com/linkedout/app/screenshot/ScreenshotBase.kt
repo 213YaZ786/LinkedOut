@@ -10,8 +10,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
+import com.linkedout.app.LinkedOutSurface
+import com.linkedout.app.data.settings.Settings
+import com.linkedout.app.data.settings.ThemeMode
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
@@ -85,17 +86,15 @@ abstract class ScreenshotBase {
                 // picture gives each its own, so a tap in one does not decide the next.
                 val picture = pictures++
                 compose.activity.setContent {
+                    // The app's own frame, as MainActivity draws it: theme, quiet glass (none when [plain]), the page's
+                    // text colour and ground. Notes' ScreenshotBase#Frame builds the settings per picture:
+                    // https://raw.githubusercontent.com/213YaZ786/Notes/main/app/src/test/java/com/yaz/notes/screenshot/ScreenshotBase.kt#Frame
+                    val settings = Settings(themeMode = if (night) ThemeMode.DARK else ThemeMode.LIGHT, glass = !plain)
                     CompositionLocalProvider(LocalInspectionMode provides true) {
-                        LinkedOutTheme(darkTheme = night, dynamicColor = false) {
-                            // The app's own look, quiet glass, as MainActivity sets it; none when [plain].
-                            val look = rememberGlassLook(MaterialTheme.colorScheme, !plain, quiet = true)
-                            CompositionLocalProvider(LocalGlass provides look, LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-                                key(picture) {
-                                    Box(Modifier.fillMaxSize().glassGround(look, MaterialTheme.colorScheme.background)) {
-                                        // As LinkedOutApp wraps every route: the readable column on a wide window.
-                                        ReadableScroll { body() }
-                                    }
-                                }
+                        LinkedOutSurface(settings, dynamicColor = false) {
+                            key(picture) {
+                                // As LinkedOutApp wraps every route: the readable column on a wide window.
+                                ReadableScroll { body() }
                             }
                         }
                     }
@@ -169,14 +168,9 @@ abstract class ScreenshotBase {
                 val picture = pictures++
                 compose.activity.setContent {
                     CompositionLocalProvider(LocalInspectionMode provides true) {
-                        LinkedOutTheme(darkTheme = false, dynamicColor = false) {
-                            val look = rememberGlassLook(MaterialTheme.colorScheme, true, quiet = true)
-                            CompositionLocalProvider(LocalGlass provides look, LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-                                key(picture) {
-                                    Box(Modifier.fillMaxSize().glassGround(look, MaterialTheme.colorScheme.background)) {
-                                        ReadableScroll { body() }
-                                    }
-                                }
+                        LinkedOutSurface(Settings(themeMode = ThemeMode.LIGHT), dynamicColor = false) {
+                            key(picture) {
+                                ReadableScroll { body() }
                             }
                         }
                     }

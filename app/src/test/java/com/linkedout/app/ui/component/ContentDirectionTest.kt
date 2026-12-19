@@ -2,7 +2,9 @@ package com.linkedout.app.ui.component
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.LocalContentColor
+import com.linkedout.app.LinkedOutSurface
+import com.linkedout.app.data.settings.Settings
+import com.linkedout.app.data.settings.ThemeMode
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -129,13 +131,8 @@ class ContentDirectionTest {
     private fun show(direction: LayoutDirection = LayoutDirection.Ltr, content: @Composable () -> Unit) {
         compose.setContent {
             CompositionLocalProvider(LocalInspectionMode provides true) {
-                LinkedOutTheme(darkTheme = false, dynamicColor = false) {
-                    val look = rememberGlassLook(MaterialTheme.colorScheme, true, quiet = true)
-                    CompositionLocalProvider(
-                        LocalGlass provides look,
-                        LocalContentColor provides MaterialTheme.colorScheme.onBackground,
-                        LocalLayoutDirection provides direction
-                    ) {
+                LinkedOutSurface(Settings(themeMode = ThemeMode.LIGHT), dynamicColor = false) {
+                    CompositionLocalProvider(LocalLayoutDirection provides direction) {
                         content()
                     }
                 }

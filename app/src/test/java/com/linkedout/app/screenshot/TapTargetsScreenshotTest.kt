@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.material3.LocalContentColor
+import com.linkedout.app.LinkedOutSurface
+import com.linkedout.app.data.settings.Settings
+import com.linkedout.app.data.settings.ThemeMode
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -177,16 +179,12 @@ class TapTargetsScreenshotTest : ScreenshotBase() {
                 val id = picture++
                 compose.activity.setContent {
                     CompositionLocalProvider(LocalInspectionMode provides true) {
-                        LinkedOutTheme(darkTheme = night, dynamicColor = false) {
-                            val look = rememberGlassLook(MaterialTheme.colorScheme, true, quiet = true)
-                            CompositionLocalProvider(LocalGlass provides look, LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-                                key(id) {
-                                    Box(Modifier.fillMaxSize().glassGround(look, MaterialTheme.colorScheme.background)) {
-                                        ReadableScroll {
-                                            HomeBehind()
-                                            FailureDialog(failed = failed, silentDownloads = false, onRetry = {}, onDismiss = {})
-                                        }
-                                    }
+                        // The app's own frame, as ScreenshotBase draws it.
+                        LinkedOutSurface(Settings(themeMode = if (night) ThemeMode.DARK else ThemeMode.LIGHT), dynamicColor = false) {
+                            key(id) {
+                                ReadableScroll {
+                                    HomeBehind()
+                                    FailureDialog(failed = failed, silentDownloads = false, onRetry = {}, onDismiss = {})
                                 }
                             }
                         }
