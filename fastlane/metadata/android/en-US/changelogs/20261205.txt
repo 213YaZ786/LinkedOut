@@ -1,0 +1,2 @@
+Improved
+A list scrolling under a page's title or a search field now fades out gently instead of looking cut.
