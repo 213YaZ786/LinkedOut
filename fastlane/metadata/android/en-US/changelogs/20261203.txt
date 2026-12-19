@@ -1,0 +1,3 @@
+Fixes
+The back to the top button grows and fades as Material's floating buttons, from where it sits.
+A tap's highlight fades as Android's own.
