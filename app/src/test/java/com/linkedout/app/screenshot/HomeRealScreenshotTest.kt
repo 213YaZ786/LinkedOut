@@ -1,5 +1,17 @@
 package com.linkedout.app.screenshot
 
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.test.onRoot
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.linkedout.app.LinkedOutSurface
+import com.linkedout.app.data.settings.AutoDownload
+import com.linkedout.app.data.settings.Settings
+import com.linkedout.app.data.settings.ThemeMode
+import com.linkedout.app.navigation.ReadableScroll
+import org.robolectric.RuntimeEnvironment
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -68,6 +80,34 @@ class HomeRealScreenshotTest : RealScreenBase() {
     fun cards() {
         followTwo()
         capture("home_draft", interact = awaiting("update number 1."), body = home())
+    }
+
+    // Point 96: Left-handed on, the alert first and the folder switch last, Home drawn as capture draws it (phone, day) with
+    // the alert shown by silent downloads. Taken as capture's own picture.
+    // https://github.com/213YaZ786/LinkedOut/blob/main/app/src/test/java/com/linkedout/app/screenshot/ScreenshotBase.kt#capture
+    @Test
+    fun leftHanded() {
+        followTwo()
+        app<SettingsStore>().update { it.copy(autoDownloadMedia = AutoDownload.WIFI) }
+        RuntimeEnvironment.setQualifiers("w411dp-h914dp-420dpi")
+        compose.activity.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                LinkedOutSurface(Settings(themeMode = ThemeMode.LIGHT, leftHanded = true), dynamicColor = false) {
+                    ReadableScroll { home()() }
+                }
+            }
+        }
+        compose.waitForIdle()
+        waitFor("update number 1.")
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage(
+            "src/test/screenshots/home_left_handed_phone_light.png",
+            roborazziOptions = RoborazziOptions(
+                compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0f),
+                recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5)
+            )
+        )
     }
 
     @Test
