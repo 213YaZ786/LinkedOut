@@ -52,6 +52,12 @@ data class Settings(
     /** Multiplier on every text style, one of the steps in ui.theme.TEXT_SCALES. */
     val textScale: Float = 1f,
     val compactPosts: Boolean = false,
+    /**
+     * Left-handed: the round actions and the dialogs' buttons sit on the left, never a gesture or the text's direction.
+     * https://github.com/213YaZ786/Dialer/blob/main/app/src/main/java/com/yaz/dialer/data/settings/SettingsStore.kt#leftHanded
+     * not ported: oneHandedMode (the screens read LocalLeftHanded, point 84)
+     */
+    val leftHanded: Boolean = false,
     val squareAvatars: Boolean = false,
     /** Videos open silent. GIFs are always silent, they have no sound. */
     val startMuted: Boolean = false,

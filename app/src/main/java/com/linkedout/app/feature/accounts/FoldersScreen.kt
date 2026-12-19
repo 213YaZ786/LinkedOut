@@ -71,6 +71,7 @@ import com.linkedout.app.ui.component.BarTitle
 import com.linkedout.app.ui.component.DialogNameField
 import com.linkedout.app.ui.component.HoldAction
 import com.linkedout.app.ui.component.HoldMenu
+import com.linkedout.app.ui.component.LocalLeftHanded
 import com.linkedout.app.ui.component.MovableAction
 import com.linkedout.app.ui.component.PageGutter
 import com.linkedout.app.ui.component.QuietButton
@@ -244,7 +245,9 @@ internal fun FoldersContent(
             onSnapFraction = onSnapFraction,
             onClick = onCreate,
             // Never moved, it starts at the bottom centre (the bottom edge's middle on the snap ring), within both thumbs' reach.
-            startFraction = 2.5f
+            // Left-handed, the bottom left corner (fraction 3 on the ring), a saved place still wins.
+            // https://github.com/213YaZ786/Dialer/blob/main/app/src/main/java/com/yaz/dialer/ui/theme/DialerSurface.kt#DialerSurface
+            startFraction = if (LocalLeftHanded.current) 3f else 2.5f
         )
     }
 }

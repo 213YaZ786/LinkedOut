@@ -264,6 +264,15 @@ private fun rememberSetup(): Setup {
             summary = "Open linkedin.com links in LinkedOut",
             done = linksOn, required = false,
             onClick = { openLinkSettings(context) }
+        ),
+        // A preference, never a step left: done either way, its state line On or Off (done = true, required = false).
+        // https://github.com/213YaZ786/Dialer/blob/main/app/src/main/java/com/yaz/dialer/feature/main/WelcomeScreen.kt#WelcomeScreen
+        SetupTile(
+            id = "leftHanded", name = "Left-handed", title = "Left-handed", icon = SettingsIcons.SwipeLeft,
+            state = if (current.leftHanded) "On" else "Off",
+            summary = "Buttons on the left",
+            done = true, required = false,
+            onClick = { store.update { it.copy(leftHanded = !it.leftHanded) } }
         )
     )
     return Setup(tiles, dialog, current, chooseMedia, chooseUpdates, chooseNotify, sync::setSyncFrequency, notifyOn)

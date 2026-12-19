@@ -340,6 +340,12 @@ fun SettingsScreen(
                 id = "square", name = "Square avatars", title = "Square avatars", icon = LinkedOutIcons.Person,
                 summary = "Rounded squares instead of circles",
                 checked = settings.squareAvatars, onChange = viewModel::setSquareAvatars
+            ),
+            // https://github.com/213YaZ786/Dialer/blob/main/app/src/main/java/com/yaz/dialer/feature/settings/SettingsScreen.kt#SettingsScreen
+            SettingsSwitchTile(
+                id = "lefthanded", name = "Left-handed", title = "Left-handed", icon = SettingsIcons.SwipeLeft,
+                summary = "",
+                checked = settings.leftHanded, onChange = viewModel::setLeftHanded
             )
         ),
         MEDIA to listOf(

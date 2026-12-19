@@ -180,6 +180,9 @@ class SettingsViewModel(
 
     fun setGlass(enabled: Boolean) = store.update { it.copy(glass = enabled) }
 
+    // https://github.com/213YaZ786/Dialer/blob/main/app/src/main/java/com/yaz/dialer/feature/settings/SettingsViewModel.kt#setLeftHanded
+    fun setLeftHanded(enabled: Boolean) = store.update { it.copy(leftHanded = enabled) }
+
     fun setShowCounts(enabled: Boolean) = store.update { it.copy(showCounts = enabled) }
 
     // A switch stored as setShowCounts is:

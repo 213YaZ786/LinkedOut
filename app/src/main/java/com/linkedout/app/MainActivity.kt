@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.activity.compose.LocalActivity
 import com.linkedout.app.data.settings.Settings
 import androidx.compose.runtime.CompositionLocalProvider
+import com.linkedout.app.ui.component.LocalLeftHanded
 import android.content.Intent
 import android.graphics.Color
 import android.widget.Toast
@@ -139,7 +140,12 @@ internal fun LinkedOutSurface(
         // when the reader turned it off, and the page's ground with
         // its ambient light under everything.
         val look = rememberGlassLook(MaterialTheme.colorScheme, settings.glass, quiet = true)
-        CompositionLocalProvider(LocalGlass provides look, LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+        // https://github.com/213YaZ786/Dialer/blob/main/app/src/main/java/com/yaz/dialer/ui/theme/DialerSurface.kt#DialerSurface
+        CompositionLocalProvider(
+            LocalGlass provides look,
+            LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+            LocalLeftHanded provides settings.leftHanded
+        ) {
             Box(Modifier.fillMaxSize()) {
                 // Order matters. The check runs underneath the app, which
                 // hides it and takes every touch, and its status sits on top.
