@@ -14,6 +14,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -294,6 +299,49 @@ class ProfileActionsTest {
             RuntimeEnvironment.setQualifiers(savedQualifiers)
             if (RuntimeEnvironment.getFontScale() != savedFontScale) RuntimeEnvironment.setFontScale(savedFontScale)
         }
+    }
+
+    // Point 89: the about folded at ABOUT_LINES with Show more, opened with Show less, folded again by a second tap.
+    // Taken from the card's own test, ShowMoreTest:
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/test/java/com/frontr/app/ui/component/ShowMoreTest.kt#ShowMoreTest
+    private fun withAbout(lines: Int) = feed.copy(bio = (1..lines).joinToString("\n") { "About line $it" })
+
+    private fun aboutHeader(about: Feed) = show {
+        ProfileHeader("jane-doe", "Jane Doe", AccountKind.PERSON, about, false, {}, {}, {})
+    }
+
+    @Test
+    fun aLongAboutIsFoldedAtFourLinesWithShowMore() {
+        aboutHeader(withAbout(12))
+        compose.onNodeWithText("Show more").assertExists()
+        assertTrue(compose.onAllNodesWithText("Show less").fetchSemanticsNodes().isEmpty())
+        val about = compose.onNode(hasText("About line 1", substring = true)).fetchSemanticsNode()
+        val layouts = mutableListOf<TextLayoutResult>()
+        about.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue("folded", layouts.single().hasVisualOverflow)
+        assertEquals(ABOUT_LINES, layouts.single().lineCount)
+    }
+
+    @Test
+    fun aShortAboutHasNoButton() {
+        aboutHeader(withAbout(2))
+        assertTrue(compose.onAllNodesWithText("Show more").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Show less").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun aTapOpensTheAboutAndASecondFoldsIt() {
+        aboutHeader(withAbout(12))
+        compose.onNodeWithText("Show more").performClick()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+        compose.onNodeWithText("Show less").assertExists()
+        assertTrue(compose.onAllNodesWithText("Show more").fetchSemanticsNodes().isEmpty())
+        // The opened header is taller than the test window: the tap goes through the semantics, not a touch.
+        compose.onNodeWithText("Show less").performSemanticsAction(SemanticsActions.OnClick)
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+        compose.onNodeWithText("Show more").assertExists()
     }
 
     private fun show(content: @Composable () -> Unit) {

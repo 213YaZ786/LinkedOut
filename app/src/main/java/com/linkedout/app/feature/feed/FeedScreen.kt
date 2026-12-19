@@ -118,7 +118,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.linkedout.app.ui.component.showsMoreAction
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -479,6 +482,9 @@ fun FeedScreen(
     }
 }
 
+/** The lines of a profile's about shown before Show more. */
+internal const val ABOUT_LINES = 4
+
 /**
  * A profile's header, compact as Bluesky's and MTGA's: the banner edge to edge from the window's top (status bar
  * shadow kept), the avatar at the start overlapping it in a ring of the page's colour, Follow at the end below the
@@ -632,15 +638,36 @@ internal fun ProfileHeader(
                     }
                 }
                 feed?.stats?.followers?.let { ProfileHeaderMetrics(it) }
-                // The about text as the bio, four lines at most.
-                feed?.bio?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                // The about text as the bio, folded at ABOUT_LINES with Show more once it overflows and Show less once
+                // open (point 89), as a post's body (point 73): Frontr's PostCard, kept per profile.
+                // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/ui/component/PostCard.kt#PostCard
+                feed?.bio?.let { bio ->
+                    var expanded by rememberSaveable(handle) { mutableStateOf(false) }
+                    var lineCount by remember(bio) { mutableIntStateOf(0) }
+                    var hasSupportingTextOverflowed by remember(bio) { mutableStateOf(false) }
+                    val showMore = showsMoreAction(expanded, lineCount, hasSupportingTextOverflowed, ABOUT_LINES)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
+                    ) {
+                        Text(
+                            bio,
+                            style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
+                            overflow = TextOverflow.Clip,
+                            maxLines = if (expanded) Int.MAX_VALUE else ABOUT_LINES,
+                            onTextLayout = {
+                                lineCount = it.lineCount
+                                hasSupportingTextOverflowed = it.hasVisualOverflow
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (showMore) {
+                            QuietButton(onClick = { expanded = !expanded }) {
+                                Text(if (expanded) "Show less" else "Show more")
+                            }
+                        }
+                    }
                 }
                 val place = feed?.location
                 val employer = if (company) null else feed?.currentCompany

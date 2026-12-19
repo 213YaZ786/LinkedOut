@@ -1063,5 +1063,10 @@ const val MAX_POST_LINES = 25
  * https://github.com/thunderbird/thunderbird-android/blob/main/feature/notification/api/src/androidMain/kotlin/net/thunderbird/feature/notification/api/ui/BannerInlineNotificationListHost.kt#BannerInlineItem
  * not ported: BannerInlineItem (platform: its banner, actions and test tags; only its overflow test is taken)
  */
-internal fun showsMoreAction(expanded: Boolean, lineCount: Int, hasSupportingTextOverflowed: Boolean): Boolean =
-    if (expanded) lineCount > MAX_POST_LINES else hasSupportingTextOverflowed
+internal fun showsMoreAction(
+    expanded: Boolean,
+    lineCount: Int,
+    hasSupportingTextOverflowed: Boolean,
+    limit: Int = MAX_POST_LINES
+): Boolean =
+    if (expanded) lineCount > limit else hasSupportingTextOverflowed

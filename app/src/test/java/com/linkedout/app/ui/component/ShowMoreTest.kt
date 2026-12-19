@@ -72,6 +72,16 @@ class ShowMoreTest {
         assertFalse(showsMoreAction(expanded = true, lineCount = 4, hasSupportingTextOverflowed = false))
     }
 
+    // showsMoreAction with a limit of its own (point 89), Frontr's ShowMoreTest:
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/test/java/com/frontr/app/ui/component/ShowMoreTest.kt#ShowMoreTest
+    @Test
+    fun `a profile's about passes its own limit of 4 lines`() {
+        assertTrue(showsMoreAction(expanded = false, lineCount = 4, hasSupportingTextOverflowed = true, limit = 4))
+        assertTrue(showsMoreAction(expanded = true, lineCount = 5, hasSupportingTextOverflowed = false, limit = 4))
+        assertFalse(showsMoreAction(expanded = true, lineCount = 4, hasSupportingTextOverflowed = false, limit = 4))
+        assertFalse(showsMoreAction(expanded = true, lineCount = 5, hasSupportingTextOverflowed = false))
+    }
+
     @Test
     fun `the limit is Bluesky's 25 lines`() = assertEquals(25, MAX_POST_LINES)
 
