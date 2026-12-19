@@ -626,7 +626,7 @@ private enum class FooterKind { Loading, Failed, More, End }
 // not ported: simpleAnimatedContentSample (the sample's function; its AnimatedContent is used here, inline)
 // not ported: foo, bar, baz (the sample's own demo functions)
 @Composable
-private fun TimelineFooter(state: TimelineUiState, onLoadMore: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TimelineFooter(state: TimelineUiState, onLoadMore: () -> Unit, modifier: Modifier = Modifier) {
     // The fades read the theme's expressive effects springs (Suite U19, 2026-12-03), as Frontr's TimelineFooter.
     // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
     val motionScheme = MaterialTheme.motionScheme

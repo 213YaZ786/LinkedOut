@@ -487,7 +487,7 @@ fun AccountsScreen(
  * https://github.com/213YaZ786/LinkedOut/blob/main/app/src/main/java/com/linkedout/app/ui/component/PostCard.kt#L146-L159
  */
 @Composable
-private fun AccountCard(
+internal fun AccountCard(
     row: AccountRow,
     onClick: () -> Unit,
     onFile: () -> Unit,

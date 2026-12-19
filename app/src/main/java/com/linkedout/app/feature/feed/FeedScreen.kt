@@ -907,7 +907,7 @@ internal suspend fun profileIcon(context: Context, url: String?): IconCompat {
 // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L252-L260
 // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
 @Composable
-private fun FollowButton(following: Boolean, onClick: () -> Unit) {
+internal fun FollowButton(following: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val motionScheme = MaterialTheme.motionScheme
     val glass = LocalGlass.current

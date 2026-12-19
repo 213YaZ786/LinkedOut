@@ -253,7 +253,7 @@ internal fun FoldersContent(
 // The long press menu is HoldMenu as PostActionsOverlay opens it: a flag, the row's bounds, the row drawn again as `held`.
 // https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/accounts/FoldersScreen.kt#FolderZone
 @Composable
-private fun FolderZone(
+internal fun FolderZone(
     name: String,
     rows: List<AccountRow>,
     open: Boolean,

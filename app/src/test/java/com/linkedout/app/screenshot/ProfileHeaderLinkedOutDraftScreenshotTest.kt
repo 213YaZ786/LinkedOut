@@ -54,16 +54,12 @@ import org.robolectric.annotation.GraphicsMode
  * the banner edge to edge from the window's top, the avatar in its ring, Follow, the name, the headline, the followers,
  * the about folded at four lines with Show more, then location, company and school, and a company's website.
  * Frames: profile_header_linkedout_draft_person, _company, _following, _long, _pull (the pull of LinkedOut's own mark,
- * 72 dp with no disc, over the banner, the card unchanged under it), _today (ProfileZone's redraw of today's card, for
- * the comparison), each on phone and tablet, light and dark, and the edge pictures (200 % text, 360 dp phone) of the
- * person, the long one and the company.
+ * 72 dp with no disc, over the banner, the card unchanged under it), each on phone and tablet, light and dark, and the edge pictures
+ * (200 % text, 360 dp phone) of the person, the long one and the company.
  * Ports:
  * https://github.com/213YaZ786/MTGA/blob/main/app/src/test/java/com/mtga/app/screenshot/ProfileHeaderDraftScreenshotTest.kt#ProfileHeaderDraftScreenshotTest
- * The pull layer and the mark stand-in are the local draft's (LoadingMark does not draw on Robolectric), the today card
- * its redraw of ProfileZone:
- * https://github.com/213YaZ786/LinkedOut/blob/main/app/src/test/java/com/linkedout/app/screenshot/PullLoadDraftScreenshotTest.kt#ProposedIndicator
- * https://github.com/213YaZ786/LinkedOut/blob/main/app/src/test/java/com/linkedout/app/screenshot/PullLoadDraftScreenshotTest.kt#MarkStandIn
- * https://github.com/213YaZ786/LinkedOut/blob/main/app/src/main/java/com/linkedout/app/feature/feed/FeedScreen.kt#ProfileZone
+ * The pull layer and the mark stand-in are this file's own (LoadingMark does not draw on Robolectric).
+ * not ported: the old ProfileZone redraw and the picture _today (point 94: a copy of a card the app no longer has),
  * not ported: the MTGA draft's own mockup of the header (its Follow button, metrics and icons: the real ProfileHeader is
  * drawn instead, in LinkedOut's FeedScreen.kt#ProfileHeader), the pull's snapshotFlow, haptic tick and animated hold
  * (platform: a picture feels nothing, Robolectric holds the clock still).
@@ -159,10 +155,6 @@ class ProfileHeaderLinkedOutDraftScreenshotTest : ScreenshotBase() {
     @Test
     fun profilePlain() = capture("profile_page", plain = true) { Screen(following = true, content = PersonContent) }
 
-    // Today's card, ProfileZone, for the comparison.
-    @Test
-    fun today() = capture("profile_header_linkedout_draft_today") { Today(content = PersonContent) }
-
     // Edge: 200 % text and a 360 dp phone.
     @Test
     fun edge() = captureEdge("profile_header_linkedout_draft_person") { Screen(following = false, content = PersonContent) }
@@ -199,61 +191,9 @@ class ProfileHeaderLinkedOutDraftScreenshotTest : ScreenshotBase() {
         }
     }
 
-    // Today: the card under the status bar, then the posts.
-    @Composable
-    private fun Today(content: HeaderContent) {
-        Column(Modifier.fillMaxSize().padding(top = statusBarTop())) {
-            ProfileCard(content)
-            Column(
-                Modifier.padding(horizontal = LocalReadableInset.current),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                posts(content).forEach { PostCard(post = it, onClick = {}, onOpenLink = {}, onDownload = {}) }
-            }
-        }
-    }
-
-    /**
-     * FeedScreen.kt's ProfileZone with fixed data, as PullLoadDraftScreenshotTest redraws it: Back top left, Refresh top
-     * right, the avatar, the name, the handle and Follow, centred, inset 12 dp in the card.
-     * https://github.com/213YaZ786/LinkedOut/blob/main/app/src/main/java/com/linkedout/app/feature/feed/FeedScreen.kt#ProfileZone
-     */
-    @Composable
-    private fun ProfileCard(content: HeaderContent) {
-        Zone(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = ZoneGap)
-        ) {
-            Box {
-                Box(Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 12.dp)) {
-                    BannerAction(icon = LinkedOutIcons.ArrowBack, label = "Back", onClick = {})
-                }
-                Box(Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 12.dp)) {
-                    BannerAction(icon = LinkedOutIcons.Refresh, label = "Refresh", onClick = {})
-                }
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Avatar(url = null, name = content.name, size = 88.dp)
-                    Text(content.name, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-                    Text(
-                        "@${content.handle}",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                    BoldButton(onClick = {}, filled = true, modifier = Modifier.padding(top = 8.dp)) { Text("Follow") }
-                }
-            }
-        }
-    }
-
-    // The proposal's pull layer as PullLoadDraftScreenshotTest draws it: no Surface, no glass, no shadow; the mark alone
-    // at 72 dp sliding down from the top edge by fraction x threshold.
-    // https://github.com/213YaZ786/LinkedOut/blob/main/app/src/test/java/com/linkedout/app/screenshot/PullLoadDraftScreenshotTest.kt#ProposedIndicator
+    // The pull's layer is the one thing drawn here by the test, not by the app: PullIndicator's LoadingMark does not draw on
+    // Robolectric (platform: no AGSL shader), so the mark's two bitmaps stand in at 72 dp, no Surface, no glass, no shadow,
+    // sliding down from the top edge by fraction x threshold as the app's layer does.
     @Composable
     private fun PullIndicator(fraction: Float, refreshing: Boolean, modifier: Modifier) {
         val threshold = PullToRefreshDefaults.PositionalThreshold

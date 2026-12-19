@@ -31,6 +31,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import com.linkedout.app.core.model.AccountKind
+import com.linkedout.app.feature.timeline.TimelineScreen
+import com.linkedout.app.feature.welcome.WelcomeContent
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -121,19 +127,17 @@ import kotlin.math.roundToInt
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = android.app.Application::class, sdk = [36])
-class StartRevealDraftScreenshotTest : ScreenshotBase() {
+class StartRevealDraftScreenshotTest : RealScreenBase() {
 
-    // PostCard reads the post marks through Koin.
+    // Home under the guide is the app's own TimelineScreen over two followed accounts, as this app's ScrolledPagesScreenshotTest
+    // fills its stores in startKoinOnce:
+    // https://github.com/213YaZ786/LinkedOut/blob/main/app/src/test/java/com/linkedout/app/screenshot/ScrolledPagesScreenshotTest.kt#startKoinOnce
     @Before
-    fun startKoinOnce() {
-        startKoin {
-            androidContext(compose.activity.applicationContext)
-            modules(appModule)
-        }
+    fun followed() {
+        follow("sundarpichai", "Sundar Pichai", AccountKind.PERSON, "Main", "CEO at Google and Alphabet")
+        follow("microsoft", "Microsoft", AccountKind.COMPANY, "Tech", "Software Development")
+        marksReady()
     }
-
-    @After
-    fun stopKoinAgain() = stopKoin()
 
     private val times = listOf(0, 150, 350, 600, 900, 1250, 1750)
 
@@ -226,14 +230,15 @@ class StartRevealDraftScreenshotTest : ScreenshotBase() {
                             .testTag("stage")
                             .fillMaxSize()
                             .clipToBounds()
-                    ) { Reveal(go.value, state) }
+                    ) { Reveal(go, state) }
                 }
             }
         }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
-        compose.runOnIdle { go.value = true }
+        // The real guide's Start is tapped: WelcomeContent hands its origin on, as WelcomeScreen does.
+        compose.onNodeWithContentDescription("Start").performClick()
         val frames = mutableListOf<Bitmap>()
         var elapsed = 0
         times.forEach { t ->
@@ -271,93 +276,26 @@ class StartRevealDraftScreenshotTest : ScreenshotBase() {
 
     // Home under, the guide over it with the ripple's hole, the ripple above both: the three layers of MainTabs.
     @Composable
-    private fun Reveal(go: Boolean, state: StartRevealState) {
-        LaunchedEffect(go) {
-            if (go) state.startRipple {}
+    private fun Reveal(go: MutableState<Boolean>, state: StartRevealState) {
+        LaunchedEffect(go.value) {
+            if (go.value) state.startRipple {}
         }
         Box(Modifier.fillMaxSize()) {
-            Feed()
+            TimelineScreen(onOpenAccounts = {}, onOpenPost = {}, onOpenSearch = {}, onOpenFolders = {}, onOpenProfile = { _, _ -> })
             Box(
                 Modifier
                     .fillMaxSize()
                     .startRevealHole(state)
+                    .glassGround(LocalGlass.current, MaterialTheme.colorScheme.background)
             ) {
-                Guide(onStartCentre = { state.origin = it })
+                // The app's own guide: Start hands its origin on, the ripple starts from it.
+                WelcomeContent(tiles, reopened = false, onStart = { origin ->
+                    state.origin = origin
+                    go.value = true
+                })
             }
             StartRevealOverlay(state)
         }
     }
 
-    // Home as TopCapsuleDraftScreenshotTest's capsule and HomeTopDraftScreenshotTest's cards draw it.
-    @Composable
-    private fun Feed() {
-        Column(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)
-                .padding(horizontal = LocalReadableInset.current)
-        ) {
-            Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                AppBarWithSearch(
-                    inputField = { SearchCapsuleHint(LinkedOutIcons.Search, listOf("Search saved posts"), onClick = {}) },
-                    navigationIcon = {
-                        FolderSwitch(
-                            icon = LinkedOutIcons.Folder,
-                            trailingIcon = LinkedOutIcons.ExpandMore,
-                            label = "All",
-                            expanded = false,
-                            onClick = {}
-                        )
-                    }
-                )
-            }
-            posts.forEachIndexed { i, post ->
-                PostCard(post = post, onClick = {}, onOpenLink = {}, onDownload = {}, unread = i == 0)
-            }
-        }
-    }
-
-    // WelcomeOpeningDraftScreenshotTest's WelcomeOpeningDraft (private to that file) with the kit's StartCookie, on the
-    // page's ground, reporting the cookie's centre.
-    @Composable
-    private fun Guide(onStartCentre: (androidx.compose.ui.geometry.Offset) -> Unit) {
-        BoxWithConstraints(Modifier.fillMaxSize().glassGround(LocalGlass.current, MaterialTheme.colorScheme.background)) {
-            val screen = maxHeight
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .widthIn(max = 720.dp).fillMaxWidth().heightIn(min = screen)
-                    .windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 8.dp)
-            ) {
-                MarkStandIn()
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    "LinkedIn reader",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-                Spacer(Modifier.height(24.dp))
-                SetupTileGrid(tiles)
-                Spacer(Modifier.height(40.dp))
-                StartCookie(
-                    description = "Start",
-                    onClick = {},
-                    modifier = Modifier.onGloballyPositioned { onStartCentre(it.boundsInRoot().center) }
-                )
-                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
-            }
-        }
-    }
-
-    // LoadingMark does not draw on Robolectric (its modulated bitmaps): its two bitmaps as plain images at 160 dp.
-    @Composable
-    private fun MarkStandIn() {
-        val body = ImageBitmap.imageResource(R.drawable.lo_mark_body)
-        val shine = ImageBitmap.imageResource(R.drawable.lo_mark_shine)
-        Box(Modifier.size(160.dp)) {
-            Image(body, contentDescription = null, modifier = Modifier.fillMaxSize())
-            Image(shine, contentDescription = null, modifier = Modifier.fillMaxSize())
-        }
-    }
 }
