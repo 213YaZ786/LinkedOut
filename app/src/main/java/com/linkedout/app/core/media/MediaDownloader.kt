@@ -200,7 +200,9 @@ class MediaDownloader(
             val segment = runCatching {
                 // Uri.getLastPathSegment: the encoded path cut at its last slash, then decoded.
                 val last = URI(url).rawPath.orEmpty().substringAfterLast('/')
-                URLDecoder.decode(last.replace("+", "%2B"), Charsets.UTF_8)
+                // The form from API 1 (the Charset form is API 33),
+                // https://android.googlesource.com/platform/libcore/+/refs/heads/main/ojluni/src/main/java/java/net/URLDecoder.java#decode
+                URLDecoder.decode(last.replace("+", "%2B"), "UTF-8")
             }.getOrNull() ?: return false
             val extension = segment.substringAfterLast('.', "")
             if (Util.inferContentTypeForExtension(extension) == C.CONTENT_TYPE_HLS) return true
@@ -213,7 +215,8 @@ class MediaDownloader(
         internal fun isDash(url: String): Boolean {
             val segment = runCatching {
                 val last = URI(url).rawPath.orEmpty().substringAfterLast('/')
-                URLDecoder.decode(last.replace("+", "%2B"), Charsets.UTF_8)
+                // API 1 form, as isHls above (URLDecoder.java#decode).
+                URLDecoder.decode(last.replace("+", "%2B"), "UTF-8")
             }.getOrNull() ?: return false
             val extension = segment.substringAfterLast('.', "")
             if (Util.inferContentTypeForExtension(extension) == C.CONTENT_TYPE_DASH) return true

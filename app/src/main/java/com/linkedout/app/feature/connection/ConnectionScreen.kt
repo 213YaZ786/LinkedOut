@@ -5,7 +5,6 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.linkedout.app.ui.component.FloatingFrame
 import com.linkedout.app.ui.component.FloatingTop
@@ -79,7 +78,7 @@ fun ConnectionScreen(onBack: () -> Unit, throttle: HostThrottle = koinInject()) 
             modifier = Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ZoneSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+            ZoneSurface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)

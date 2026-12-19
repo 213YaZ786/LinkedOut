@@ -822,7 +822,9 @@ private fun documentLength(pages: Int?): String = when (pages) {
 @Composable
 private fun LinkCardText(card: LinkCard, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        card.destination?.let {
+        // The host said once, as the title when they are equal (point 83),
+        // https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/ui/component/PostCard.kt#LinkCardText
+        card.destination?.takeIf { it != card.title }?.let {
             Text(
                 it,
                 style = MaterialTheme.typography.labelSmall,

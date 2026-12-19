@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.linkedout.app.ui.component.navigationBarBottom
-import androidx.compose.foundation.shape.RoundedCornerShape
 import com.linkedout.app.ui.component.ZoneSurface
 import com.linkedout.app.ui.component.rememberHaptics
 import com.linkedout.app.ui.component.BoldButton
@@ -181,7 +180,7 @@ fun DebugLogScreen(onBack: () -> Unit) {
                     items(keyed, key = { it.first }) { (_, entry) ->
                         ZoneSurface(
                             modifier = Modifier.animateItem().fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = MaterialTheme.shapes.large,
                             color = MaterialTheme.colorScheme.surfaceContainer
                         ) {
                             Column(Modifier.padding(12.dp)) {

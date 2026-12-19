@@ -46,6 +46,9 @@ class NewPostNotifier(private val context: Context) {
 
     fun show(posts: List<Post>) {
         if (posts.isEmpty() || !canNotify()) return
+        // https://raw.githubusercontent.com/android/snippets/main/compose/snippets/src/main/java/com/example/compose/snippets/notifications/NotificationsSnippets.kt#showNotification
+        // not ported: ActivityCompat#requestPermissions TODO (platform: no activity to ask from)
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         ensureChannel()
         val manager = NotificationManagerCompat.from(context)
 

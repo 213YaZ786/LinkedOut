@@ -23,7 +23,6 @@ import com.linkedout.app.ui.component.rememberRefreshHaptics
 import com.linkedout.app.ui.component.LoadingMark
 import com.linkedout.app.ui.component.PullIndicator
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import com.linkedout.app.ui.component.navigationBarBottom
 import com.linkedout.app.ui.component.statusBarTop
 import com.linkedout.app.ui.component.EmptyZone
 import com.linkedout.app.ui.component.DropdownMenuGroup
@@ -597,10 +596,11 @@ fun TimelineScreen(
                 visible = scrolled || above > 0,
                 icon = LinkedOutIcons.ArrowUp,
                 onClick = { scope.launch { listState.animateScrollToItem(0) } },
-                // Centred over the cards, in either thumb's reach (requests.md point 61).
+                // Centred above the dock, in either thumb's reach (points 61 and 80),
+                // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/timeline/TimelineScreen.kt#TimelineScreen
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 16.dp + navigationBarBottom()),
+                    .padding(bottom = LocalDockPadding.current + 16.dp),
                 text = if (above > 0) pluralStringResource(R.plurals.new_above, above, above) else null,
                 label = if (above > 0) pluralStringResource(R.plurals.new_above_label, above, above) else "Back to the top"
             )

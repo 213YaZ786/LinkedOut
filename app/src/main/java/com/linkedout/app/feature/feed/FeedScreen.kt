@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import com.linkedout.app.R
 import androidx.compose.ui.semantics.contentDescription
@@ -71,7 +72,6 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
 import com.linkedout.app.ui.component.rememberMediaPolicy
-import java.util.Locale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -174,6 +174,8 @@ fun FeedScreen(
     if (confirmUnfollow) {
         ZoneAlertDialog(
             onDismissRequest = { confirmUnfollow = false },
+            // As AccountsScreen's Unfollow dialog (point 78).
+            refuseObscuredTaps = true,
             title = { Text("Unfollow?") },
             confirmButton = {
                 QuietButton(onClick = {
@@ -635,7 +637,8 @@ private fun ProfileHeaderMetrics(followers: Long) {
     ) {
         // The word from the raw count, as Bluesky's Metrics plural(): one follower, other followers.
         MetricsItem(
-            String.format(Locale.getDefault(), "%,d", followers),
+            // https://github.com/androidx/androidx/blob/androidx-main/compose/ui/ui-lint/src/main/java/androidx/compose/ui/lint/NonObservableLocaleDetector.kt#NonObservableLocaleDetector
+            String.format(LocalLocale.current.platformLocale, "%,d", followers),
             pluralStringResource(R.plurals.profile_followers, followers.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
         )
     }
