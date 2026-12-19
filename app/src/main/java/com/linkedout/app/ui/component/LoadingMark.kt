@@ -106,6 +106,7 @@ fun LoadingMark(
             }
         } else {
             // A gesture only writes: the pen goes as far as the pull, never past the written word.
+            // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
             snapshotFlow { currentProgress() * WRITTEN }.collectLatest { clock.animateTo(it, motionScheme.fastSpatialSpec()) }
         }
     }

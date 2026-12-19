@@ -71,7 +71,6 @@ import com.linkedout.app.ui.component.BarTitle
 import com.linkedout.app.ui.component.DialogNameField
 import com.linkedout.app.ui.component.HoldAction
 import com.linkedout.app.ui.component.HoldMenu
-import com.linkedout.app.ui.component.LocalLeftHanded
 import com.linkedout.app.ui.component.MovableAction
 import com.linkedout.app.ui.component.PageGutter
 import com.linkedout.app.ui.component.QuietButton
@@ -245,9 +244,8 @@ internal fun FoldersContent(
             onSnapFraction = onSnapFraction,
             onClick = onCreate,
             // Never moved, it starts at the bottom centre (the bottom edge's middle on the snap ring), within both thumbs' reach.
-            // Left-handed, the bottom left corner (fraction 3 on the ring), a saved place still wins.
-            // https://github.com/213YaZ786/Dialer/blob/main/app/src/main/java/com/yaz/dialer/ui/theme/DialerSurface.kt#DialerSurface
-            startFraction = if (LocalLeftHanded.current) 3f else 2.5f
+            // The bottom centre serves both hands, so Left-handed leaves it there (point 81); a saved place still wins.
+            startFraction = 2.5f
         )
     }
 }
@@ -307,6 +305,7 @@ private fun FolderBody(
 ) {
     val motionScheme = MaterialTheme.motionScheme
     val count = rows.count { it.folder == name }
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
     val turn by animateFloatAsState(if (open) 180f else 0f, motionScheme.defaultSpatialSpec(), label = "chevron")
     val counted = if (count == 0) "Empty" else pluralStringResource(R.plurals.folder_accounts, count, count)
     ZoneSurface(
@@ -351,6 +350,7 @@ private fun FolderBody(
                 )
             }
 
+            // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedVisibilitySamples.kt#AnimatedVisibilityWithBooleanVisibleParamNoReceiver
             AnimatedVisibility(visible = open) {
                 Column(Modifier.padding(bottom = 8.dp)) {
                     if (rows.isEmpty()) {
@@ -400,6 +400,7 @@ private fun FolderBody(
                                     }
                                 }
                                 // Same fade through (SimpleAnimatedContentSample).
+                                // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedContentSamples.kt#SimpleAnimatedContentSample
                                 AnimatedContent(
                                     targetState = here,
                                     transitionSpec = {

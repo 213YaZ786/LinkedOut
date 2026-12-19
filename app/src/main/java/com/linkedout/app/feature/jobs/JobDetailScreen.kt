@@ -123,6 +123,7 @@ internal fun JobDetailContent(
         state.detail == null -> "Failed"
         else -> "Offer"
     }
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
     Crossfade(targetState = screen, animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()) { contentState ->
     LazyColumn(
         state = listState,
@@ -244,10 +245,15 @@ private fun Head(
                 val visible = remember { MutableTransitionState(false) }.apply { targetState = true }
                 AnimatedVisibility(
                     visibleState = visible,
-                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleIn(initialScale = 0.8f),
-                    exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleOut(targetScale = 0.8f)
+                    // The scale on the theme's default spatial spring, as Frontr's NavHost scaleIn.
+                    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/navigation/FrontrApp.kt#FrontrNavHost
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        scaleIn(initialScale = 0.8f, animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        scaleOut(targetScale = 0.8f, animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
                 ) {
                     BoldIconButton(onClick = onToggleSave) {
+                        // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
                         val tint by animateColorAsState(
                             if (kept) MaterialTheme.colorScheme.primary else LocalContentColor.current,
                             label = "savedTint"

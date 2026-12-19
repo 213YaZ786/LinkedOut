@@ -14,10 +14,13 @@ import com.linkedout.app.core.model.JobCard
 import com.linkedout.app.feature.jobs.JobDetailScreen
 import com.linkedout.app.feature.jobs.JobsScreen
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import com.linkedout.app.ui.component.LocalNavAnimatedScope
+import com.linkedout.app.ui.component.LocalSharedTransitionScope
 import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -223,9 +226,8 @@ private fun NavHostController.back() {
  * The library's own default is a 700 ms cross fade, which is most of a second
  * of the old screen still being there after a back gesture, and reads as a
  * stuck app rather than as an animation. These are the theme's springs: a
- * short slide with the fade, quicker on the way out than on the way in, and
- * the popped screen slides back out the side it came in from so the gesture
- * and the picture agree.
+ * scale from 0.94 with the fade, and the popped screen scales back down, as
+ * the platform's back does.
  */
 
 // The Scaffold's padding is unused on purpose: the pages draw under the bars and read the insets themselves (point 70).
@@ -238,32 +240,31 @@ private fun LinkedOutNavHost(navController: NavHostController) {
     // transparent container gives none, so a text with no colour of its own fell to black by night, as FrontrNavHost
     // gives it.
     // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/navigation/FrontrApp.kt#FrontrNavHost
-    Scaffold(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) { _ ->        // The slides read the theme's spatial springs, the fades its effects springs, the way out on the fast ones
+    Scaffold(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) { _ ->
+        // Owns the shared elements. A post's avatar flies from its card to the opened post instead of one fading out
+        // while the other fades in. Only destinations that show posts hand their animated scope down.
+        // The pages' scale reads the theme's default spatial spring, their fades its default effects spring
         // (Suite U19, 2026-12-03), as FrontrApp's NavHost.
         // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
-        // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/navigation/FrontrApp.kt#FrontrApp
+        // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/navigation/FrontrApp.kt#FrontrNavHost
         val motionScheme = MaterialTheme.motionScheme
+        SharedTransitionLayout {
+        CompositionLocalProvider(LocalSharedTransitionScope provides this) {
         NavHost(
             navController = navController,
             startDestination = Routes.MAIN,
             modifier = Modifier.fillMaxSize(),
+            // Opening scales up from slightly small, going back scales down: the shape of the platform's back, so a
+            // screen dismissed by the gesture keeps moving the way it started.
             enterTransition = {
-                slideInHorizontally(motionScheme.defaultSpatialSpec()) { full -> full / 4 } +
-                    fadeIn(motionScheme.defaultEffectsSpec())
+                scaleIn(initialScale = 0.94f, animationSpec = motionScheme.defaultSpatialSpec()) +
+                    fadeIn(animationSpec = motionScheme.defaultEffectsSpec())
             },
-            exitTransition = {
-                slideOutHorizontally(motionScheme.fastSpatialSpec()) { full -> -full / 8 } +
-                    fadeOut(motionScheme.fastEffectsSpec())
-            },
-            // No fade on the way back. A back gesture is seeked frame by frame
-            // under the thumb, and a fade over a whole screen makes the
-            // compositor render that screen into an off screen layer for every
-            // one of those frames. A slide moves a layer that already exists.
-            popEnterTransition = {
-                slideInHorizontally(motionScheme.defaultSpatialSpec()) { full -> -full / 8 }
-            },
+            exitTransition = { fadeOut(animationSpec = motionScheme.defaultEffectsSpec()) },
+            popEnterTransition = { fadeIn(animationSpec = motionScheme.defaultEffectsSpec()) },
             popExitTransition = {
-                slideOutHorizontally(motionScheme.fastSpatialSpec()) { full -> full }
+                scaleOut(targetScale = 0.94f, animationSpec = motionScheme.defaultSpatialSpec()) +
+                    fadeOut(animationSpec = motionScheme.defaultEffectsSpec())
             }
         ) {
             composable(Routes.MAIN) {
@@ -277,6 +278,7 @@ private fun LinkedOutNavHost(navController: NavHostController) {
                 // arrow, which animates on its own, did not.
                 val settled = transition.currentState == transition.targetState &&
                     transition.targetState == EnterExitState.Visible
+                CompositionLocalProvider(LocalNavAnimatedScope provides this) {
                 MainTabs(
                     settled = settled,
                     onOpenDebugLog = { navController.open(Routes.DEBUG_LOG) },
@@ -288,14 +290,17 @@ private fun LinkedOutNavHost(navController: NavHostController) {
                     onOpenPost = { post -> navController.open(Routes.post(post.id, post.cacheOwner())) },
                     onOpenSearch = { navController.open(Routes.SEARCH) }
                 )
+                }
             }
             composable(Routes.SEARCH) {
+                CompositionLocalProvider(LocalNavAnimatedScope provides this) {
                 ReadableScroll {
                     SearchScreen(
                         onBack = { navController.back() },
                         onOpenPost = { post -> navController.open(Routes.post(post.id, post.cacheOwner())) },
                         onOpenProfile = { handle, kind -> navController.open(Routes.feed(handle, kind)) }
                     )
+                }
                 }
             }
             composable(Routes.DEBUG_LOG) {
@@ -343,6 +348,7 @@ private fun LinkedOutNavHost(navController: NavHostController) {
                     }
                 )
             ) { entry ->
+                CompositionLocalProvider(LocalNavAnimatedScope provides this) {
                 ReadableScroll {
                     FeedScreen(
                         handle = entry.arguments?.getString("handle").orEmpty(),
@@ -356,6 +362,7 @@ private fun LinkedOutNavHost(navController: NavHostController) {
                         onOpenProfile = { handle, kind -> navController.open(Routes.feed(handle, kind)) }
                     )
                 }
+                }
             }
             composable(
                 route = Routes.POST_PATTERN,
@@ -368,6 +375,7 @@ private fun LinkedOutNavHost(navController: NavHostController) {
                     }
                 )
             ) { entry ->
+                CompositionLocalProvider(LocalNavAnimatedScope provides this) {
                 ReadableScroll {
                     PostDetailScreen(
                         id = entry.arguments?.getString("id").orEmpty(),
@@ -377,7 +385,10 @@ private fun LinkedOutNavHost(navController: NavHostController) {
                         onOpenPost = { post -> navController.open(Routes.post(post.id, post.authorHandle)) }
                     )
                 }
+                }
             }
+        }
+        }
         }
         // After the NavHost, so it takes the back gesture before the
         // NavHost's predictive pop can.
@@ -480,6 +491,7 @@ private fun MainTabs(
             scope.launch {
                 // On the side, tabs switch in place, like a navigation rail.
                 // At the bottom they slide, because there pages are also swiped.
+                // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/pager/PagerState.kt#animateScrollToPage
                 if (side) pager.scrollToPage(index) else pager.animateScrollToPage(index)
             }
         }

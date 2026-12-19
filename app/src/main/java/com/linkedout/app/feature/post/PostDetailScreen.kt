@@ -139,6 +139,7 @@ fun PostDetailScreen(
                     shareLink = viewModel.shareLink(post)
                 )
             } else {
+                // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
                 Crossfade(
                     targetState = state.missing,
                     modifier = Modifier.fillMaxSize(),
@@ -275,6 +276,7 @@ private fun ConversationView(
         // not ported: Add new item and Shuffle buttons, the list of strings (the sample's own demo)
         val ancestors = conversation?.ancestors.orEmpty()
         if (ancestors.isNotEmpty()) {
+            // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
             item(key = "earlier") { SectionLabel("Earlier in the conversation", Modifier.animateItem()) }
             items(ancestors, key = { "a" + it.id }) { ReplyCard(it, Modifier.animateItem()) }
         }
@@ -293,6 +295,7 @@ private fun ConversationView(
 
         val continuation = conversation?.continuation.orEmpty()
         if (continuation.isNotEmpty()) {
+            // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
             item(key = "threadlabel") { SectionLabel("Thread", Modifier.animateItem()) }
             items(continuation, key = { "t" + it.id }) { ReplyCard(it, Modifier.animateItem()) }
         }
@@ -300,6 +303,7 @@ private fun ConversationView(
         // What the replies area says, it says centred in the space left, as Frontr's :308-358 (fillParentMaxHeight); the
         // heading "N replies" once, over the replies themselves.
         when (thread) {
+            // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
             ThreadState.Loading -> item(key = "loading") {
                 Row(
                     modifier = Modifier.animateItem().fillParentMaxHeight(0.5f).fillMaxWidth().padding(horizontal = 24.dp),
@@ -311,6 +315,7 @@ private fun ConversationView(
                 }
             }
 
+            // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
             is ThreadState.Failed -> item(key = "failed") {
                 val presentation = thread.error.present()
                 Column(
@@ -342,6 +347,7 @@ private fun ConversationView(
             is ThreadState.Ready -> {
                 val chains = thread.conversation.replies
                 if (chains.isEmpty()) {
+                    // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                     item(key = "noreplies") {
                         Box(
                             Modifier.animateItem().fillParentMaxHeight(0.5f).fillMaxWidth().padding(horizontal = 24.dp),
@@ -367,6 +373,7 @@ private fun ConversationView(
                             }
                         }
                     }
+                    // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                     item(key = "more") {
                         Box(Modifier.animateItem().fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                             BoldButton(onClick = { LinkRouter.openOutside(context, postUrl(post)) }) {
@@ -428,7 +435,9 @@ private fun PostBody(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Avatar(url = post.avatarUrl, name = post.authorName, size = 48.dp)
+                    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/post/PostDetailScreen.kt#PostDetailScreen
+                    // The same key as the card's avatar: it flies to here.
+                    Avatar(url = post.avatarUrl, name = post.authorName, size = 48.dp, sharedKey = post.id)
                     Column {
                         // A name from the network takes its own direction (point 71, as PostCard's NameRow).
                         Text(

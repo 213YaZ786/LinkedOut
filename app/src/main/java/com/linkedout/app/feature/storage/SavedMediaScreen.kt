@@ -153,6 +153,7 @@ internal fun SavedMediaContent(
             state.loading -> "Reading"
             else -> "Nothing"
         }
+        // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
         Crossfade(targetState = screen, modifier = Modifier.fillMaxSize(), animationSpec = motionScheme.defaultEffectsSpec()) { contentState ->
             when (contentState) {
             "Reading" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -229,6 +230,7 @@ internal fun SavedMediaContent(
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
+                        // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
                         AnimatedContent(
                             state.appBytes,
                             modifier = Modifier.fillMaxWidth(),

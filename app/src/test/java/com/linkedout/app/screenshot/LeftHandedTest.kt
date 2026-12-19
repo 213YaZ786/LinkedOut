@@ -42,7 +42,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Point 84, the behaviour of Left-handed: the frame gives LocalLeftHanded from the setting, the Settings switch and the
- * guide's tile flip it, a kit dialog lays its buttons the other way round, Folders' Add starts on the left.
+ * guide's tile flip it, a kit dialog lays its buttons the other way round, Folders' Add stays at the bottom centre.
  * Dialer's frame test is TabsFirstFrameTest's draw through its own surface:
  * https://github.com/213YaZ786/Dialer/blob/main/app/src/test/java/com/yaz/dialer/screenshot/TabsFirstFrameTest.kt#TabsFirstFrameTest
  * not ported: TabsFirstFrameTest's tabs and first frame (Dialer's pager; this test reads the setting's value)
@@ -161,7 +161,8 @@ class LeftHandedTest : ScreenshotBase() {
     // https://github.com/213YaZ786/LinkedOut/blob/main/app/src/test/java/com/linkedout/app/screenshot/FoldersScreenshotTest.kt#FoldersScreenshotTest
     @Test
     fun foldersAddStartsOnTheLeftWhenItIsOn() {
+        // Point 81: the bottom centre serves both hands, so Add stays there with the setting on.
         val (centre, width) = foldersAddCentreAndWidth(left = true)
-        assertTrue("$centre of $width", centre < width / 2 - width / 10)
+        assertTrue("$centre of $width", kotlin.math.abs(centre - width / 2) < width / 10)
     }
 }

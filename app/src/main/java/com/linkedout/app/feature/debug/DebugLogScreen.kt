@@ -166,6 +166,7 @@ fun DebugLogScreen(onBack: () -> Unit) {
             // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/samples/src/main/java/androidx/compose/foundation/samples/LazyDslSamples.kt#AnimateItemSample
             // not ported: AnimateItemSample (its "Add new item" and "Shuffle" Buttons, the list of strings and Column, the rows here are the log's entries and a request adds them)
             lastBody?.let { body ->
+                // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                 item(key = "lastpage") {
                 Text(
                     "Last page received: ${body.url}, ${body.text.length} characters",
@@ -177,6 +178,7 @@ fun DebugLogScreen(onBack: () -> Unit) {
             }
 
             run {
+                    // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                     items(keyed, key = { it.first }) { (_, entry) ->
                         ZoneSurface(
                             modifier = Modifier.animateItem().fillMaxWidth(),

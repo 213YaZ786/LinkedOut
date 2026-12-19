@@ -187,6 +187,7 @@ private fun VideoPage(item: MediaItem, saved: MediaSource, active: Boolean) {
     var shownSource by remember { mutableStateOf(source) }
     if (source != null) shownSource = source
     val screen = if (source == null) "Fetching" else if (failed) "Failed" else "Player"
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
     Crossfade(targetState = screen, modifier = Modifier.fillMaxSize(), animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()) { screen ->
         when (screen) {
             "Fetching" -> Column(

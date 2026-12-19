@@ -146,7 +146,10 @@ fun PostCard(
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Avatar(post.avatarUrl, post.authorName, size = if (compact) 36.dp else 44.dp)
+                Avatar(
+                    post.avatarUrl, post.authorName, size = if (compact) 36.dp else 44.dp,
+                    sharedKey = if (copy) null else post.id
+                )
 
                 NameRow(post, unread, Modifier.weight(1f))
             }
@@ -175,6 +178,7 @@ fun PostCard(
                 var lineCount by remember(post.text) { mutableIntStateOf(0) }
                 var hasSupportingTextOverflowed by remember(post.text) { mutableStateOf(false) }
                 val showMore = limitLines && showsMoreAction(expanded, lineCount, hasSupportingTextOverflowed)
+                // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/src/commonMain/kotlin/androidx/compose/animation/AnimationModifier.kt#animateContentSize
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -253,11 +257,20 @@ fun PostCard(
 }
 
 @Composable
-internal fun Avatar(url: String?, name: String, size: Dp = 44.dp) {
+internal fun Avatar(
+    url: String?,
+    name: String,
+    size: Dp = 44.dp,
+    /** Post id when this avatar should fly to the opened post, null otherwise. */
+    sharedKey: String? = null
+) {
     val shape = if (LocalDisplayPrefs.current.squareAvatars) RoundedCornerShape(size * 0.22f) else CircleShape
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/ui/component/PostCard.kt#Avatar
+    // The avatar flies from the card to the opened post under the key "avatar-" + the post's id (sharedPostElement).
     Box(
         modifier = Modifier
             .size(size)
+            .let { if (sharedKey != null) it.sharedPostElement("avatar-$sharedKey") else it }
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center

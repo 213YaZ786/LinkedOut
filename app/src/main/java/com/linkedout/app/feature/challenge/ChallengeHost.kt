@@ -94,11 +94,11 @@ fun ChallengeOverlay(solver: ChallengeSolver = koinInject()) {
         modifier = Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 96.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
+        // The fades on the theme's effects springs, the slides on its spatial springs, the way out on the fast ones
+        // (Suite U19, 2026-12-03).
+        // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
         AnimatedVisibility(
             visible = current != null && !current.interactive,
-            // The fades on the theme's effects springs, the slides on its spatial springs, the way out on the fast ones
-            // (Suite U19, 2026-12-03).
-            // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
             enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
                 slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it },
             exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +

@@ -342,10 +342,13 @@ internal fun JobsContent(
                     state.endReached -> JobsFooter.End
                     else -> JobsFooter.More
                 }
+                // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
+                // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/src/commonMain/kotlin/androidx/compose/animation/AnimationModifier.kt#animateContentSize
                 Box(
                     Modifier.animateItem().fillMaxWidth().animateContentSize().padding(16.dp),
                     contentAlignment = Alignment.Center
                 ) {
+                  // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
                   AnimatedContent(footerScreen, transitionSpec = jobsFadeThrough()) { contentState ->
                     when (contentState) {
                         JobsFooter.Loading -> LoadingMark(size = 28.dp)

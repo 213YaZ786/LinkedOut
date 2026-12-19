@@ -221,6 +221,7 @@ internal fun SearchContent(
         ) {
             // The hint, under the field, placed with animateItem as the posts are.
             if (hint != null) {
+                // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                 item(key = "status") {
                     Text(
                         hint,
@@ -247,6 +248,7 @@ internal fun SearchContent(
                             focus.clearFocus()
                         },
                         onRemoveItemClick = onRemoveItemClick,
+                        // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                         modifier = Modifier.animateItem()
                     )
                 }
@@ -272,6 +274,7 @@ internal fun SearchContent(
                     },
                     onOpenMedia = { index -> viewing = post to index },
                     marks = typed,
+                    // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                     modifier = Modifier.animateItem()
                 )
             }

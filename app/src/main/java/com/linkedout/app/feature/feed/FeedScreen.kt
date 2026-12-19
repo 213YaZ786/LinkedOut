@@ -303,6 +303,7 @@ fun FeedScreen(
                 // The profile's load mark for the first load, in the page under the header; a refresh of a profile
                 // already shown has the pull's own mark.
                 if (state.loading && feed == null) {
+                    // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                     item(key = "loading") {
                         Box(Modifier.fillMaxWidth().padding(48.dp).animateItem(), contentAlignment = Alignment.Center) {
                             LoadingMark(size = 72.dp)
@@ -357,6 +358,7 @@ fun FeedScreen(
                         )
                     }
                     if (mutedWord != null && post.id !in revealed) {
+                        // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                         Box(Modifier.padding(horizontal = LocalReadableInset.current).animateItem()) {
                             FoldedPost(mutedWord, onShow = { revealed = revealed + post.id })
                         }
@@ -373,6 +375,7 @@ fun FeedScreen(
                         onOpenProfile = onOpenProfile.takeIf { !post.authorHandle.equals(handle, ignoreCase = true) },
                         onOpenMedia = { index -> viewing = post.media to index },
                         // Posts arrive and merge while the list is on screen: a card slides into its row, as MTGA's.
+                        // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                         modifier = Modifier.padding(horizontal = LocalReadableInset.current).animateItem()
                     )
                 }
@@ -394,10 +397,13 @@ fun FeedScreen(
                         state.canLoadMore -> if (state.pagingFailed) FeedFooter.Retry else FeedFooter.More
                         else -> FeedFooter.End
                     }
+                    // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
+                    // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/src/commonMain/kotlin/androidx/compose/animation/AnimationModifier.kt#animateContentSize
                     Box(
                         modifier = Modifier.animateItem().fillMaxWidth().padding(horizontal = LocalReadableInset.current).animateContentSize().padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {
+                        // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
                         AnimatedContent(
                             targetState = footer,
                             transitionSpec = {
@@ -425,6 +431,7 @@ fun FeedScreen(
                 ScrollUpButton(
                     visible = scrolled,
                     icon = LinkedOutIcons.ArrowUp,
+                    // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyListState.kt#animateScrollToItem
                     onClick = { scope.launch { listState.animateScrollToItem(0) } },
                     // Centred over the cards, in either thumb's reach (requests.md point 61).
                     modifier = Modifier
@@ -697,6 +704,8 @@ private fun FollowButton(following: Boolean, onClick: () -> Unit) {
     // ContainerShapeRound (CornerFull) morphs to PressedContainerShape (CornerMedium = ShapeDefaults.Medium).
     val full = with(density) { height.toPx() / 2 }
     val medium = ShapeDefaults.Medium.topStart.toPx(Size(full * 2, full * 2), density)
+    // The follow button's corner, fill, line and text colour move on the scheme's default effects spring.
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
     val corner by animateFloatAsState(
         targetValue = if (pressed) medium else full,
         animationSpec = motionScheme.defaultEffectsSpec(),
@@ -704,8 +713,10 @@ private fun FollowButton(following: Boolean, onClick: () -> Unit) {
     )
     val border = ButtonDefaults.outlinedButtonBorder(enabled = true)
     // The fill is read in the draw block: no recomposition per frame. Same hue, alpha only.
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
     val container = animateFloatAsState(if (following) 0f else 1f, motionScheme.defaultEffectsSpec(), label = "followContainer")
     val borderAlpha = animateFloatAsState(if (following) 1f else 0f, motionScheme.defaultEffectsSpec(), label = "followLine")
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
     val contentColor by animateColorAsState(
         if (following) colors.primary else colors.onPrimary,
         motionScheme.defaultEffectsSpec(),
@@ -737,6 +748,7 @@ private fun FollowButton(following: Boolean, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Icon and label fade through, the width follows without clipping (SizeTransform(clip = false)).
+            // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
             AnimatedContent(
                 targetState = following,
                 transitionSpec = {

@@ -448,6 +448,7 @@ fun TimelineScreen(
                         errors = state.errors.values,
                         onRetry = { viewModel.refresh() },
                         // Centred in what is left under the banner.
+                        // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                         modifier = Modifier.fillParentMaxHeight(0.7f).animateItem()
                     )
                 }
@@ -529,6 +530,7 @@ fun TimelineScreen(
                                 message = none.second,
                                 actionLabel = if (none.third) "Open Folders" else null,
                                 onAction = if (none.third) onOpenFolders else null,
+                                // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                                 modifier = Modifier.fillParentMaxHeight(0.7f).animateItem()
                             )
                         }
@@ -538,6 +540,7 @@ fun TimelineScreen(
                         item(key = "allRead") {
                             AllReadState(
                                 onShowRead = { viewModel.setHideRead(feedKey, false) },
+                                // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                                 modifier = Modifier.fillParentMaxHeight(0.7f).animateItem()
                             )
                         }
@@ -557,6 +560,7 @@ fun TimelineScreen(
                             )
                         }
                         if (mutedWord != null && post.id !in revealed) {
+                            // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                             Box(Modifier.animateItem()) { FoldedPost(mutedWord, onShow = { revealed = revealed + post.id }) }
                             return@items
                         }
@@ -574,10 +578,12 @@ fun TimelineScreen(
                             onOpenMedia = { index -> viewing = post to index },
                             // Posts arrive and merge while the list is on screen. Animating placement means a card
                             // slides into its row instead of teleporting (MTGA's TimelineScreen).
+                            // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                             modifier = Modifier.animateItem()
                         )
                     }
 
+                    // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                     item(key = "footer") {
                         TimelineFooter(
                             state = state,
@@ -595,6 +601,7 @@ fun TimelineScreen(
             ScrollUpButton(
                 visible = scrolled || above > 0,
                 icon = LinkedOutIcons.ArrowUp,
+                // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyListState.kt#animateScrollToItem
                 onClick = { scope.launch { listState.animateScrollToItem(0) } },
                 // Centred above the dock, in either thumb's reach (points 61 and 80),
                 // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/timeline/TimelineScreen.kt#TimelineScreen
@@ -629,10 +636,12 @@ private fun TimelineFooter(state: TimelineUiState, onLoadMore: () -> Unit, modif
         state.canLoadMore -> FooterKind.More
         else -> FooterKind.End
     }
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/src/commonMain/kotlin/androidx/compose/animation/AnimationModifier.kt#animateContentSize
     Box(
         modifier = modifier.fillMaxWidth().animateContentSize(),
         contentAlignment = Alignment.Center
     ) {
+        // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
         AnimatedContent(
             targetState = kind,
             transitionSpec = {

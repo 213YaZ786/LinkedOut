@@ -425,6 +425,7 @@ fun AccountsScreen(
             }
 
             if (candidate != null && !alreadyFollowed) {
+                // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                 item(key = "candidate") {
                     CandidateCard(
                         modifier = Modifier.animateItem(),
@@ -438,10 +439,12 @@ fun AccountsScreen(
                 // Each reason gets its own line. "No match" alone would leave
                 // the reader guessing at a field that has no guessable rule.
                 explain(queryKind)?.let { message ->
+                    // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                     item(key = "explain") { Hint(message, Modifier.animateItem()) }
                 }
             }
 
+            // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
             items(visible, key = { it.handle }) { row ->
                 AccountCard(
                     modifier = Modifier.animateItem(),
@@ -453,6 +456,7 @@ fun AccountsScreen(
             }
 
             if (rows.isEmpty() && trimmed.isEmpty()) {
+                // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                 item(key = "empty") { EmptyState(Modifier.animateItem().fillParentMaxHeight(0.7f)) }
             } else if (folder != null && inFolder.isEmpty() && trimmed.isEmpty()) {
                 // Each state says its own words (requests.md point 58): nobody followed, or a folder with no profile.
@@ -538,6 +542,8 @@ private fun AccountCard(
                 // not ported: SimpleAnimatedContentSample (the sample itself; its AnimatedContent call is used above)
                 // not ported: AnimatedVisibilityWithBooleanVisibleParamNoReceiver (the sample's clickable Box and corner radius; the badge shows by row.unread)
                 Column(horizontalAlignment = Alignment.End) {
+                    // The swap's specs are the scheme's tokens (fadeThrough below).
+                    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
                     AnimatedContent(
                         targetState = row.lastPostMillis?.let(::relativeTime) ?: "Not read yet",
                         transitionSpec = fadeThrough(),
@@ -549,6 +555,7 @@ private fun AccountCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
                     AnimatedVisibility(
                         visible = row.unread > 0,
                         // The fade on the theme's default effects spring, the scale on its default spatial spring (Suite U19).
@@ -565,6 +572,7 @@ private fun AccountCard(
                                     .padding(horizontal = 8.dp, vertical = 2.dp),
                                 contentAlignment = Alignment.Center
                             ) {
+                                // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
                                 AnimatedContent(
                                     targetState = lastUnread[0],
                                     transitionSpec = fadeThrough(),
