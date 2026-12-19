@@ -1,0 +1,2 @@
+New
+A profile's about is folded at four lines: Show more reads it whole, Show less folds it again.
