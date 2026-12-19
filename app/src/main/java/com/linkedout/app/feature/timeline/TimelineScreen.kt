@@ -603,6 +603,8 @@ fun TimelineScreen(
                 icon = LinkedOutIcons.ArrowUp,
                 // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyListState.kt#animateScrollToItem
                 onClick = { scope.launch { listState.animateScrollToItem(0) } },
+                // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingActionButton.kt#animateFloatingActionButton
+                alignment = Alignment.BottomCenter,
                 // Centred above the dock, in either thumb's reach (points 61 and 80),
                 // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/timeline/TimelineScreen.kt#TimelineScreen
                 modifier = Modifier

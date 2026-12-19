@@ -36,6 +36,19 @@ class Point78808386SourceTest {
         assertTrue(call.contains("bottom = LocalDockPadding.current + 16.dp"))
     }
 
+    // Point 95: the button grows from the alignment it sits at, as
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingActionButton.kt#animateFloatingActionButton
+    @Test
+    fun scrollUpButtons_passTheirAlignment() {
+        listOf(
+            "java/com/linkedout/app/feature/feed/FeedScreen.kt",
+            "java/com/linkedout/app/feature/timeline/TimelineScreen.kt"
+        ).forEach { path ->
+            val call = text(path).substringAfter("ScrollUpButton(\n").substringBefore("modifier =")
+            assertTrue(path, call.contains("alignment = Alignment.BottomCenter"))
+        }
+    }
+
     @Test
     fun application_noLoneTranslationFile() {
         assertFalse(File(main, "res/values-fr/strings.xml").exists())

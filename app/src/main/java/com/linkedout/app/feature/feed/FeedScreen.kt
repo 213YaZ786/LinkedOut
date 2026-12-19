@@ -472,6 +472,8 @@ fun FeedScreen(
                     icon = LinkedOutIcons.ArrowUp,
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyListState.kt#animateScrollToItem
                     onClick = { scope.launch { listState.animateScrollToItem(0) } },
+                    // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingActionButton.kt#animateFloatingActionButton
+                    alignment = Alignment.BottomCenter,
                     // Centred over the cards, in either thumb's reach (requests.md point 61).
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
