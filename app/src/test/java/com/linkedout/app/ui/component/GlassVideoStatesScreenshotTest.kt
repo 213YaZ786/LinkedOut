@@ -1,6 +1,8 @@
 package com.linkedout.app.ui.component
 
 import android.os.Looper
+import android.os.SystemClock
+import java.time.Duration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -65,19 +67,28 @@ class GlassVideoStatesScreenshotTest : ScreenshotBase() {
     }
 
     // The player of the picture being drawn: its state arrives on the main looper, which a test must run itself.
-    private fun waitFor(afterMs: Long = SETTLE_MS, done: (ExoPlayer) -> Boolean) {
+    // Media3's runLooperUntil: a timeout on the wall clock, then the looper's next task until the condition holds. In
+    // Robolectric's paused mode the clock moves only when told to, so when no task is due the clock is advanced a little,
+    // and the playback thread's delayed work (ExoPlayer's next doSomeWork) comes due.
+    // https://github.com/androidx/media/blob/release/libraries/test_utils_robolectric/src/main/java/androidx/media3/test/utils/robolectric/RobolectricUtil.java#runLooperUntil
+    // not ported: ThreadTestUtil.unblockThreadsWaitingForProgressOnCurrentLooper (platform: no test thread waits on this looper)
+    private fun waitFor(afterMs: Long = SETTLE_MS, condition: (ExoPlayer) -> Boolean) {
         val current = players.last()
-        // The whole suite runs beside it, so the loader thread may wait long for its turn.
-        var reached = false
-        for (attempt in 1..2000) {
-            shadowOf(Looper.getMainLooper()).idle()
-            if (done(current)) {
-                reached = true
-                break
+        val looper = Looper.getMainLooper()
+        val shadowLooper = shadowOf(looper)
+        val timeoutMs = 40_000L
+        val maxTimeDiffMs = 10L
+        val timeoutTimeMs = System.currentTimeMillis() + timeoutMs
+        while (!condition(current)) {
+            check(System.currentTimeMillis() < timeoutTimeMs) { "The player never reached the state of the picture" }
+            val nextTaskTime = shadowLooper.nextScheduledTaskTime
+            if (!nextTaskTime.isZero && nextTaskTime.toMillis() <= SystemClock.elapsedRealtime() + maxTimeDiffMs) {
+                shadowLooper.runOneTask()
+            } else {
+                shadowLooper.idleFor(Duration.ofMillis(10))
+                Thread.sleep(5)
             }
-            Thread.sleep(20)
         }
-        check(reached) { "The player never reached the state of the picture" }
         advance(afterMs)
     }
 
