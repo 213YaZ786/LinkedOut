@@ -1,0 +1,13 @@
+New
+A profile's place opens in your maps app.
+Add a person or a company to your home screen or your contacts.
+Add an offer to your calendar.
+Left-handed mode.
+Cached images in Settings, a tap clears them.
+Folders kept in the backup file.
+Videos pause for a call or unplugged headphones, keep the screen on and show when they load.
+
+Fixes
+Text readable at night everywhere.
+"+10 s" no longer under a video's buttons.
+Empty pages and errors centred.
