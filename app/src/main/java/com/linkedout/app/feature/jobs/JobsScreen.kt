@@ -285,7 +285,7 @@ internal fun JobsContent(
                     // Centred in the room under the header when no offer is under it, as a profile's error.
                     // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/feed/FeedScreen.kt#FeedScreen
                     // not ported: FeedScreen (the screen is Frontr's own; only the error's half height is taken)
-                    modifier = (if (state.cards.isEmpty()) Modifier.fillParentMaxHeight(0.5f) else Modifier)
+                    modifier = (if (state.cards.isEmpty()) Modifier.fillParentMaxHeight(0.55f) else Modifier)
                         .padding(horizontal = PageGutter, vertical = ZoneGap).animateItem()
                 )
             }

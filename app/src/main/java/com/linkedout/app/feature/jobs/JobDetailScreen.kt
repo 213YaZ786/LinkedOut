@@ -150,7 +150,7 @@ internal fun JobDetailContent(
                 // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/feed/FeedScreen.kt#FeedScreen
                 // not ported: FeedScreen (the screen is Frontr's own; only the error's half height is taken)
                 Column(
-                    Modifier.fillParentMaxHeight(0.5f).padding(horizontal = PageGutter, vertical = ZoneGap),
+                    Modifier.fillParentMaxHeight(1f).padding(horizontal = PageGutter, vertical = ZoneGap),
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
                 ) {
                     state.error?.let { ErrorPanel(error = it, onRetry = onRetry) }

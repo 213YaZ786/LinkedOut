@@ -53,7 +53,7 @@ class ErrorsCentredTest {
 
     // The text's middle, as a share of the page's height. Measured on Robolectric's default screen: Jobs' error 0.88
     // (its header takes more than half of this small page, the error's half-height item starts under it), an offer's
-    // error 0.235 and the empty profile 0.222 (a quarter of the page, under the floating top).
+    // error 0.41 (the whole list's height since point 85) and the empty profile 0.222 (a quarter of the page, under the floating top).
     private fun middleOf(text: String): Float {
         val page = compose.onRoot().getBoundsInRoot()
         val bounds = compose.onNodeWithText(text).getBoundsInRoot()
@@ -98,7 +98,7 @@ class ErrorsCentredTest {
             }
         }
         val share = middleOf("You are offline")
-        assertTrue("the error's title sits at $share of the page", share in 0.2f..0.3f)
+        assertTrue("the error's title sits at $share of the page", share in 0.35f..0.45f)
     }
 
     // The profile's empty line as FeedScreen gives it: EmptyZone in half the list's height.
