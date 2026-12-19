@@ -1,0 +1,2 @@
+New
+Left-handed mode also moves the top row: the alert to the left, the folder menu to the right.
