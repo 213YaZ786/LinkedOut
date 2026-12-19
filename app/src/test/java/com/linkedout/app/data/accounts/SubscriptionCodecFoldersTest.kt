@@ -27,6 +27,19 @@ class SubscriptionCodecFoldersTest {
         assertNull(back[2].folder)
     }
 
+    // https://github.com/LineageOS/android_packages_apps_DocumentsUI/blob/lineage-24.0/res/layout/dialog_file_name.xml#input_wrapper
+    @Test
+    fun `a folder name from a file past the dialog's rule is not made a folder`() {
+        fun file(name: String) = """{"subscriptions":[{"id":"a","screen_name":"a"}],"subscriptionGroups":[{"id":"g","name":${kotlinx.serialization.json.JsonPrimitive(name)}}],"subscriptionGroupMembers":[{"profile_id":"a","group_id":"g"}]}"""
+        listOf("x".repeat(256), "News\nSport", "   ").forEach { name ->
+            val back = SubscriptionCodec.import(file(name))
+            assertEquals(listOf("a"), back.map { it.handle })
+            assertNull(back[0].folder)
+        }
+        assertEquals("News", SubscriptionCodec.import(file("News"))[0].folder)
+        assertEquals("x".repeat(255), SubscriptionCodec.import(file("x".repeat(255)))[0].folder)
+    }
+
     @Test
     fun `an old file without folders still imports`() {
         val old = """{"subscriptions":[{"id":"alice","screen_name":"alice","name":"Alice"},{"id":"bob","screen_name":"bob"}],

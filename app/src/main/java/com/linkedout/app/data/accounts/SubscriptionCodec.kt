@@ -160,7 +160,7 @@ object SubscriptionCodec {
         // numeric user ids, LinkedOut's are handles, and the member list refers to whichever the file used.
         val groupNames = ((root as? JsonObject)?.get("subscriptionGroups") as? JsonArray).orEmpty()
             .mapNotNull { it as? JsonObject }
-            .mapNotNull { group -> group.text("id")?.let { id -> group.text("name")?.let { id to it } } }
+            .mapNotNull { group -> group.text("id")?.let { id -> group.text("name")?.takeIf(::folderNameFits)?.let { id to it } } }
             .toMap()
         val folderOfProfile = LinkedHashMap<String, String>()
         ((root as? JsonObject)?.get("subscriptionGroupMembers") as? JsonArray).orEmpty()
@@ -187,6 +187,13 @@ object SubscriptionCodec {
             }
         }
     }
+
+    // https://github.com/LineageOS/android_packages_apps_DocumentsUI/blob/lineage-24.0/res/layout/dialog_file_name.xml#input_wrapper
+    // maxLength 255 and a single line: the folder dialog's rule (ZoneDialog's maxLengthReject) applied to a name from a file.
+    const val FOLDER_NAME_MAX = 255
+
+    private fun folderNameFits(name: String): Boolean =
+        name.isNotBlank() && name.length <= FOLDER_NAME_MAX && name.none { it.isISOControl() }
 
     private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 
