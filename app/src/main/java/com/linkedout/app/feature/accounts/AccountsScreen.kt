@@ -461,7 +461,8 @@ fun AccountsScreen(
                 item(key = "folder-empty") {
                     EmptyZone(
                         title = "Nothing in $folder",
-                        message = "File profiles here in Folders",
+                        // One short line, as Frontr's: https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/accounts/AccountsScreen.kt#AccountsScreen
+                        message = "File profiles here",
                         actionLabel = "Open Folders",
                         onAction = onOpenFolders,
                         modifier = Modifier.fillParentMaxHeight(0.7f)

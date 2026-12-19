@@ -58,12 +58,15 @@ fun rememberInlineTarget(
     listState: LazyListState,
     posts: List<Post>,
     keyOf: (Post) -> Any,
-    paused: Boolean
+    paused: Boolean,
+    /** Changes whenever [keyOf] would give different keys, a folder for example. */
+    keySpace: Any? = null
 ): String? {
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/ui/component/InlinePlayback.kt#rememberInlineTarget
     val policy = rememberMediaPolicy()
     val allowed = LocalInlinePlaybackAllowed.current && !paused && policy.autoplay && !policy.hold
     val currentKeyOf by rememberUpdatedState(keyOf)
-    val playable = remember(posts) {
+    val playable = remember(posts, keySpace) {
         posts.filter { it.inlinePlayable() != null }.associateBy { currentKeyOf(it) }
     }
     val target by remember(listState, playable) {

@@ -310,7 +310,10 @@ fun FeedScreen(
                 state.error?.let {
                     item(key = "error") {
                         ErrorPanel(
-                            modifier = Modifier.padding(horizontal = LocalReadableInset.current).padding(horizontal = PageGutter, vertical = ZoneGap).animateItem(),
+                            // Centred in the room under the header when no post is under it, one gutter (the readable inset).
+                            // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/feed/FeedScreen.kt#FeedScreen
+                            modifier = (if (shown.isEmpty()) Modifier.fillParentMaxHeight(0.5f) else Modifier)
+                                .padding(horizontal = LocalReadableInset.current).animateItem(),
                             error = it,
                             onRetry = viewModel::refresh
                         )

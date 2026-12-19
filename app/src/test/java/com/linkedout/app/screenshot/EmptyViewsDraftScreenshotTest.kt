@@ -116,10 +116,10 @@ class EmptyViewsDraftScreenshotTest : ScreenshotBase() {
     fun archivedEdge() = captureEdge("empty_views_archived_draft") { HomeEmpty("Archived", "No archived posts", "Hold a post, then Archive") }
 
     @Test
-    fun folderNoAccounts() = capture("empty_views_folder_no_accounts_draft") { HomeEmpty("News", "Nothing in News", "File profiles here in Folders", "Open Folders") }
+    fun folderNoAccounts() = capture("empty_views_folder_no_accounts_draft") { HomeEmpty("News", "Nothing in News", "File profiles here", "Open Folders") }
 
     @Test
-    fun folderNoAccountsEdge() = captureEdge("empty_views_folder_no_accounts_draft") { HomeEmpty("News", "Nothing in News", "File profiles here in Folders", "Open Folders") }
+    fun folderNoAccountsEdge() = captureEdge("empty_views_folder_no_accounts_draft") { HomeEmpty("News", "Nothing in News", "File profiles here", "Open Folders") }
 
     @Test
     fun folderNoPosts() = capture("empty_views_folder_no_posts_draft") { HomeEmpty("News", "No posts in News", "Pull down to refresh") }
@@ -160,10 +160,10 @@ class EmptyViewsDraftScreenshotTest : ScreenshotBase() {
     }
 
     @Test
-    fun accountsFolder() = capture("empty_views_accounts_folder_draft") { AccountsEmpty("News", "Nothing in News", "File profiles here in Folders", "Open Folders") }
+    fun accountsFolder() = capture("empty_views_accounts_folder_draft") { AccountsEmpty("News", "Nothing in News", "File profiles here", "Open Folders") }
 
     @Test
-    fun accountsFolderEdge() = captureEdge("empty_views_accounts_folder_draft") { AccountsEmpty("News", "Nothing in News", "File profiles here in Folders", "Open Folders") }
+    fun accountsFolderEdge() = captureEdge("empty_views_accounts_folder_draft") { AccountsEmpty("News", "Nothing in News", "File profiles here", "Open Folders") }
 
     @Test
     fun searchNone() = capture("empty_views_search_none_draft", interact = awaiting("Nothing saved yet")) {

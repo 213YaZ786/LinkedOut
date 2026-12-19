@@ -96,6 +96,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.linkedout.app.core.common.AppError
 import com.linkedout.app.core.common.Blame
+import com.linkedout.app.core.common.present
 import com.linkedout.app.ui.component.ZoneShape
 import androidx.compose.material3.Icon
 import com.linkedout.app.core.media.MediaDownloader
@@ -444,9 +445,9 @@ fun TimelineScreen(
             ) {
                 item(key = "banner") { banner() }
                 item(key = "nothing") {
-                    EmptyState(
-                        title = "Nothing could be loaded",
-                        message = "Pull down to try again",
+                    NothingLoaded(
+                        errors = state.errors.values,
+                        onRetry = { viewModel.refresh() },
                         // Centred in what is left under the banner.
                         modifier = Modifier.fillParentMaxHeight(0.7f).animateItem()
                     )
@@ -487,7 +488,9 @@ fun TimelineScreen(
                 listState = listState,
                 posts = state.posts,
                 keyOf = { feedItemKey(state.folder.orEmpty(), it.id) },
-                paused = viewing != null
+                paused = viewing != null,
+                // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/timeline/TimelineScreen.kt#TimelineScreen
+                keySpace = state.folder
             )
             CompositionLocalProvider(LocalInlinePlaying provides inline) {
                 LazyColumn(
@@ -519,7 +522,7 @@ fun TimelineScreen(
                                 name == LIKED -> Triple("No liked posts", "Hold a post, then Like", false)
                                 name == ARCHIVED -> Triple("No archived posts", "Hold a post, then Archive", false)
                                 name == null -> Triple("No posts yet", "Pull down to refresh", false)
-                                followed.none { it.folder == name } -> Triple("Nothing in $name", "File profiles here in Folders", true)
+                                followed.none { it.folder == name } -> Triple("Nothing in $name", "File profiles here", true)
                                 else -> Triple("No posts in $name", "Pull down to refresh", false)
                             }
                             EmptyState(
@@ -688,9 +691,22 @@ internal fun HideReadGroup(checked: Boolean, onCheckedChange: (Boolean) -> Unit)
 internal fun AllReadState(onShowRead: () -> Unit, modifier: Modifier = Modifier) {
     EmptyState(
         title = "All read",
-        message = "Pull down to look for new posts",
+        message = "Pull down for new posts",
         actionLabel = "Show read",
         onAction = onShowRead,
+        modifier = modifier
+    )
+}
+
+// Home with nothing loaded: the headline most errors share, as the failure dialog names it, and Try again.
+// https://raw.githubusercontent.com/213YaZ786/Frontr/main/app/src/main/java/com/frontr/app/feature/timeline/TimelineScreen.kt#EmptyState
+@Composable
+internal fun NothingLoaded(errors: Collection<AppError>, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    EmptyState(
+        title = "Nothing could be loaded",
+        message = errors.groupingBy { it.present().headline }.eachCount().maxByOrNull { it.value }?.key.orEmpty(),
+        actionLabel = "Try again",
+        onAction = onRetry,
         modifier = modifier
     )
 }

@@ -88,10 +88,6 @@ import com.linkedout.app.ui.component.contextLine
 import com.linkedout.app.ui.icon.LinkedOutIcons
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /**
  * One post, read in full. Everything comes from the local cache, so opening a
@@ -253,6 +249,9 @@ private fun ConversationView(
             showStats = settings.showCounts,
             onOpenProfile = onOpenProfile,
             onOpenMedia = { index -> viewing = item to index },
+            // The post's own page always shows the whole text.
+            // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/post/PostDetailScreen.kt#PostDetailScreen
+            limitLines = false,
             modifier = modifier
         )
     }
@@ -357,14 +356,8 @@ private fun ConversationView(
                         }
                     }
                 } else {
-                    // The count of the replies read, once, in place of the old "Replies" label (plural resource).
-                    val count = chains.sumOf { it.size }
-                    item(key = "replieslabel") {
-                        SectionLabel(
-                            pluralStringResource(R.plurals.stat_replies, count, compactCount(count)),
-                            Modifier.animateItem()
-                        )
-                    }
+                    // No heading: the replies are counted once, in the post's row.
+                    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/post/PostDetailScreen.kt#PostDetailScreen
                     chains.forEachIndexed { chainIndex, chain ->
                         chain.forEachIndexed { index, reply ->
                             item(key = "r$chainIndex-${reply.id}") {
@@ -515,14 +508,6 @@ private fun PostBody(
                 SelectionContainer { NoteBlock(note, text = noteText) }
             }
 
-            fullDate(post.publishedAtMillis)?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
             // One row (Frontr's :684-715): the feed card's StatsRow, called as it is, the counts on the start side, three
             // round actions on the end side; when the line is full the actions drop under the counts, still at the end
             // (the weighted item takes the rest of its line). The replies follow 16 dp under it.
@@ -628,13 +613,6 @@ private fun build(name: String, pathData: String): ImageVector =
 /** The post's own address, for "Open on LinkedIn". */
 private fun postUrl(post: Post): String =
     ShareLink.forPost(post.authorHandle, post.id, post.permalink)
-
-private fun fullDate(millis: Long): String? {
-    if (millis <= 0L) return null
-    return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-        .withZone(ZoneId.systemDefault())
-        .format(Instant.ofEpochMilli(millis))
-}
 
 private fun share(context: Context, url: String) {
     val send = Intent(Intent.ACTION_SEND).apply {

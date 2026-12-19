@@ -296,7 +296,9 @@ fun SettingsScreen(
     val measuring = "Measuring"
     val storageSize = storageBytes?.let { Formatter.formatShortFileSize(context, it) }
     val mediaSize = savedMedia?.let { (count, bytes) ->
-        if (count == 0) "Nothing saved yet" else "$count files, ${Formatter.formatShortFileSize(context, bytes)}"
+        // One file, many files: a plural, as Frontr's SettingsScreen.
+        // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/settings/SettingsScreen.kt#SettingsScreen
+        if (count == 0) "Nothing saved yet" else "${context.resources.getQuantityString(R.plurals.files, count, count.toString())}, ${Formatter.formatShortFileSize(context, bytes)}"
     }
     val cookiesText = if (guestCookies == 0) "No cookies" else "$guestCookies cookies"
 

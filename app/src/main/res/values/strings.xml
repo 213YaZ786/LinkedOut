@@ -12,6 +12,11 @@
     <string name="muted_words_none">None</string>
     <!-- TalkBack's state of a post already read, its text dimmed in a feed. -->
     <string name="post_read">Read</string>
+    <!-- The saved media's count in Settings, the count a string as Frontr's files. -->
+    <plurals name="files">
+        <item quantity="one">%1$s file</item>
+        <item quantity="other">%1$s files</item>
+    </plurals>
     <plurals name="saved_files">
         <item quantity="one">%d file</item>
         <item quantity="other">%d files</item>

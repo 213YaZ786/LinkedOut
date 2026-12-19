@@ -33,6 +33,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -99,12 +102,17 @@ fun PostCard(
     onOpenProfile: ((String, AccountKind) -> Unit)? = null,
     /** The words typed in Search, marked in the text; empty marks nothing. */
     marks: String = "",
+    /** In a feed a body longer than [MAX_POST_LINES] is cut there with Show more; the post's own page passes false. */
+    limitLines: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val compact = LocalDisplayPrefs.current.compact
     // A tap opens the post, a long press the pill of actions, see PostActions.
     val tap = rememberHaptics()
     val actions = rememberPostActions(post, onDownload)
+    // A long body opened by Show more, kept per post and shared with the long press's copy, as Frontr's PostCard:
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/ui/component/PostCard.kt#PostCard
+    var expanded by rememberSaveable(post.id) { mutableStateOf(false) }
     // The zone is drawn twice, as MTGA's PostCard draws it (itself as SMS's ThreadScreen.kt draws its bubble:
     // in place, and again as the held copy without click handlers): [outer] places it, [clicks] is what the column
     // answers to. MTGA's third argument, the copy flag, only stops the avatar flying to the opened post, and
@@ -151,7 +159,7 @@ fun PostCard(
             // the name line, the media and the counts keep their colours. A LinkedIn post has no title: its text is the body.
             // not ported: setItemViewBackgroundColor (the card's ground stays the zone's), mDisplaySubredditName's icon
             // load through Glide (the card's Avatar draws the author's picture already), getItem and currentPosition (a
-            // list row); Frontr's title, ContentHider, showsMoreAction and onOpenUser (a LinkedIn card has none of them here).
+            // list row); Frontr's title, ContentHider and onOpenUser (a LinkedIn post has no title, spoiler or u/ name).
             val readPostTitleColor = if (read) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified
             if (post.text.isNotBlank()) {
                 // The words typed in Search marked, as Frontr's PostCard draws its body (rememberMarkedText).
@@ -160,12 +168,37 @@ fun PostCard(
                 // https://github.com/androidx/androidx/blob/androidx-main/compose/ui/ui-text/src/commonMain/kotlin/androidx/compose/ui/text/style/TextDirection.kt#Content
                 // Unspecified resolves to the layout's Ltr (TextStyle.kt resolveTextDirection). The whole width lets
                 // the paragraph's Start put a short Arabic line on the right, as a match_parent TextView does.
-                Text(
-                    rememberMarkedText(post.text, marks),
-                    color = readPostTitleColor,
-                    style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                // A long text folded at MAX_POST_LINES, Show more once it overflows, Show less once open: Frontr's
+                // PostCard (Magisk's expanded flag, Thunderbird's overflow test, Bluesky's MAX_POST_LINES), posts here
+                // reach 3,000 characters.
+                // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/ui/component/PostCard.kt#PostCard
+                var lineCount by remember(post.text) { mutableIntStateOf(0) }
+                var hasSupportingTextOverflowed by remember(post.text) { mutableStateOf(false) }
+                val showMore = limitLines && showsMoreAction(expanded, lineCount, hasSupportingTextOverflowed)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        rememberMarkedText(post.text, marks),
+                        color = readPostTitleColor,
+                        style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+                        overflow = TextOverflow.Clip,
+                        maxLines = if (expanded || !limitLines) Int.MAX_VALUE else MAX_POST_LINES,
+                        onTextLayout = {
+                            lineCount = it.lineCount
+                            hasSupportingTextOverflowed = it.hasVisualOverflow
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (showMore) {
+                        QuietButton(onClick = { if (!copy) expanded = !expanded }) {
+                            Text(if (expanded) "Show less" else "Show more")
+                        }
+                    }
+                }
             }
 
             if (post.media.isNotEmpty()) {
@@ -999,3 +1032,21 @@ internal fun relativeTime(millis: Long): String {
         else -> "${days / 7}w"
     }
 }
+
+/** Bluesky's MAX_POST_LINES: a feed's card shows at most this many lines of a post's text before Show more. */
+// https://github.com/bluesky-social/social-app/blob/main/src/lib/constants.ts#MAX_POST_LINES
+// not ported: FEEDBACK_FORM_URL, GIF_KLIPY_FEATURED, GIF_KLIPY_SEARCH (platform: Bluesky's own services)
+// not ported: IS_PROD_SERVICE, IS_TEST_USER (platform: Bluesky's own accounts)
+// not ported: LINK_FAVICON_PROXY, LINK_META_PROXY (platform: Bluesky's own proxies)
+// not ported: PROD_DEFAULT_FEED, STAGING_DEFAULT_FEED (platform: Bluesky's own feeds)
+const val MAX_POST_LINES = 25
+
+/**
+ * Whether a card's text carries its action: folded only when the text overflows its [MAX_POST_LINES], opened while
+ * the whole text is longer than the limit.
+ * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/ui/component/PostCard.kt#showsMoreAction
+ * https://github.com/thunderbird/thunderbird-android/blob/main/feature/notification/api/src/androidMain/kotlin/net/thunderbird/feature/notification/api/ui/BannerInlineNotificationListHost.kt#BannerInlineItem
+ * not ported: BannerInlineItem (platform: its banner, actions and test tags; only its overflow test is taken)
+ */
+internal fun showsMoreAction(expanded: Boolean, lineCount: Int, hasSupportingTextOverflowed: Boolean): Boolean =
+    if (expanded) lineCount > MAX_POST_LINES else hasSupportingTextOverflowed

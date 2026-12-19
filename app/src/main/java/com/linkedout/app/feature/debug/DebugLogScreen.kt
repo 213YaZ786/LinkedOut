@@ -98,7 +98,8 @@ fun DebugLogScreen(onBack: () -> Unit) {
         if (entries.isEmpty()) {
             EmptyZone(
                 title = "Nothing recorded yet",
-                message = "Open a profile, then come back",
+                // One short line, as Frontr's: https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/debug/DebugLogScreen.kt#DebugLogScreen
+                message = "Open a profile",
                 modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = LocalReadableInset.current)
             )
             return@FloatingFrame
