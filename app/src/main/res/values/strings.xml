@@ -65,6 +65,10 @@
         <item quantity="one">%d account</item>
         <item quantity="other">%d accounts</item>
     </plurals>
+    <plurals name="folders_count">
+        <item quantity="one">%1$s folder</item>
+        <item quantity="other">%1$s folders</item>
+    </plurals>
     <plurals name="followed_new_accounts">
         <item quantity="one">Followed %d new account</item>
         <item quantity="other">Followed %d new accounts</item>

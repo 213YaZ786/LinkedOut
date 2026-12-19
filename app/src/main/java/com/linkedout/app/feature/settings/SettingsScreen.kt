@@ -175,6 +175,7 @@ fun SettingsScreen(
     val settings by viewModel.settings.collectAsState()
     val storageBytes by viewModel.storageBytes.collectAsState()
     val savedMedia by viewModel.savedMedia.collectAsState()
+    val imageCacheBytes by viewModel.imageCacheBytes.collectAsState()
     val guestCookies by viewModel.guestCookies.collectAsState()
     val mutedStore: MutedWordStore = koinInject()
     val mutedWords by mutedStore.items.collectAsState()
@@ -295,6 +296,7 @@ fun SettingsScreen(
 
     val measuring = "Measuring"
     val storageSize = storageBytes?.let { Formatter.formatShortFileSize(context, it) }
+    val imageCacheSize = imageCacheBytes?.let { Formatter.formatShortFileSize(context, it) }
     val mediaSize = savedMedia?.let { (count, bytes) ->
         // One file, many files: a plural, as Frontr's SettingsScreen.
         // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/settings/SettingsScreen.kt#SettingsScreen
@@ -480,6 +482,14 @@ fun SettingsScreen(
                 id = "savedMedia", name = "Saved media", title = "Saved media", icon = LinkedOutIcons.Download,
                 value = mediaSize ?: measuring, summary = mediaSize ?: measuring,
                 onClick = onOpenSavedMedia
+            ),
+            // Coil's image cache, its size, a tap clears it (Frontr's :535-538).
+            // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/settings/SettingsScreen.kt#SettingsScreen
+            // not ported: SettingsScreen (the screen is this file; only the Cached images tile is added)
+            SettingsActionTile(
+                id = "cachedImages", name = "Cached images", title = "Cached images", icon = LinkedOutIcons.Delete,
+                value = imageCacheSize ?: measuring, summary = imageCacheSize ?: measuring,
+                onClick = viewModel::clearImageCache
             )
         ),
         PRIVACY to listOf(

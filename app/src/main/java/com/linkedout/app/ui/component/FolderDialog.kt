@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /**
@@ -49,11 +50,14 @@ fun FolderDialog(
 
     ZoneAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        // "New folder" while creating, as Frontr's title.
+        // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/ui/component/FolderDialog.kt#FolderDialog
+        title = { Text(if (creating) "New folder" else title, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(ZoneGap)
             ) {
                 if (creating) {
                     // The field alone: the title says what it is for.
@@ -98,9 +102,10 @@ private fun Choice(label: String, chosen: Boolean, onChoose: () -> Unit) {
             .fillMaxWidth()
             .selectable(selected = chosen, onClick = choose)
             .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
         GlassRadio(selected = chosen, onClick = choose)
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 8.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(start = 8.dp))
     }
 }

@@ -159,7 +159,7 @@ fun PostDetailScreen(
                                 modifier = Modifier.align(Alignment.Center).padding(32.dp)
                             )
                         } else {
-                            LoadingMark(Modifier.align(Alignment.Center), size = 96.dp)
+                            LoadingMark(Modifier.align(Alignment.Center), size = 72.dp)
                         }
                     }
                 }
@@ -306,7 +306,7 @@ private fun ConversationView(
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    LoadingMark(size = 22.dp)
+                    LoadingMark(size = 28.dp)
                     Text("Loading replies", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

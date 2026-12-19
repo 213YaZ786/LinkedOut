@@ -138,11 +138,17 @@ internal fun JobDetailContent(
         when (contentState) {
             "Loading" -> item(key = "loading") {
                 Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
-                    LoadingMark(size = 96.dp)
+                    LoadingMark(size = 72.dp)
                 }
             }
             "Failed" -> item(key = "error") {
-                Column(Modifier.padding(horizontal = PageGutter, vertical = ZoneGap), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Centred in the room under the header, nothing is under it (half the list's height, as a profile's error).
+                // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/feed/FeedScreen.kt#FeedScreen
+                // not ported: FeedScreen (the screen is Frontr's own; only the error's half height is taken)
+                Column(
+                    Modifier.fillParentMaxHeight(0.5f).padding(horizontal = PageGutter, vertical = ZoneGap),
+                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+                ) {
                     state.error?.let { ErrorPanel(error = it, onRetry = onRetry) }
                     // The page itself may still open in a browser.
                     BoldButton(onClick = { LinkRouter.openOutside(context, JobsParser.jobUrl(id)) }, modifier = Modifier.fillMaxWidth()) {

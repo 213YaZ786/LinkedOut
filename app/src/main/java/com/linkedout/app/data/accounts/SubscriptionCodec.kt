@@ -1,5 +1,6 @@
 package com.linkedout.app.data.accounts
 
+import com.linkedout.app.core.model.AccountKind
 import com.linkedout.app.core.model.FollowedAccount
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -12,6 +13,7 @@ import kotlinx.serialization.json.put
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.UUID
 
 /**
  * Reads and writes the list of followed accounts. Pure, no Android.
@@ -39,10 +41,25 @@ import java.time.format.DateTimeFormatter
  */
 object SubscriptionCodec {
 
+    /** One account read from a file, and its folder when the file says. */
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/data/accounts/SubscriptionCodec.kt#Entry
+    // not ported: Entry's sort and country (platform: LinkedIn has no order or region per account)
+    data class Entry(
+        val handle: String,
+        val kind: AccountKind = AccountKind.PERSON,
+        val folder: String? = null
+    )
+
     private val json = Json { ignoreUnknownKeys = true }
     private val DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneOffset.UTC)
 
-    fun export(accounts: List<FollowedAccount>): String {
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/data/accounts/SubscriptionCodec.kt#export
+    fun export(
+        accounts: List<FollowedAccount>,
+        folders: List<String> = emptyList(),
+        nowMillis: Long = System.currentTimeMillis()
+    ): String {
+        val groups = folders.filter { it != FollowedAccount.MAIN }
         val root = buildJsonObject {
             put("exported_by", "LinkedOut")
             put(
@@ -70,32 +87,89 @@ object SubscriptionCodec {
                     }
                 }
             )
-            // Present and empty, so Fritter and Squawker see a file they know.
-            put("subscriptionGroups", JsonArray(emptyList()))
-            put("subscriptionGroupMembers", JsonArray(emptyList()))
+            // Folders are the groups, as Fritter and Squawker's file holds them. Main is not written as one:
+            // an account in no group is in Main.
+            put(
+                "subscriptionGroups",
+                buildJsonArray {
+                    groups.forEach { name ->
+                        add(
+                            buildJsonObject {
+                                put("id", groupId(name))
+                                put("name", name)
+                                // Blank asks both apps for their default icon.
+                                put("icon", "")
+                                put("color", null as Int?)
+                                put("created_at", Instant.ofEpochMilli(nowMillis).toString())
+                            }
+                        )
+                    }
+                }
+            )
+            put(
+                "subscriptionGroupMembers",
+                buildJsonArray {
+                    accounts.filter { it.folder != FollowedAccount.MAIN && it.folder in groups }.forEach { account ->
+                        add(
+                            buildJsonObject {
+                                put("group_id", groupId(account.folder))
+                                put("profile_id", account.handle)
+                            }
+                        )
+                    }
+                }
+            )
         }
         return json.encodeToString(JsonObject.serializer(), root)
     }
 
-    /** Accounts found in [text], valid, deduplicated ignoring case, in file order. */
-    fun import(text: String): List<SubscriptionFormat.Entry> {
+    /**
+     * Accounts found in [text], valid, deduplicated ignoring case, in file
+     * order, each with its folder when the file has one.
+     */
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/data/accounts/SubscriptionCodec.kt#import
+    fun import(text: String): List<Entry> {
         val trimmed = text.trim()
         val found = if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
             fromJson(trimmed)
         } else {
-            SubscriptionFormat.fromText(trimmed)
+            SubscriptionFormat.fromText(trimmed).map { Entry(it.handle, it.kind) }
         }
-        return SubscriptionFormat.clean(found)
+        return found.mapNotNull { entry -> FollowedAccount.normalise(entry.handle)?.let { entry.copy(handle = it) } }
+            .distinctBy { it.handle.lowercase() }
     }
 
-    private fun fromJson(text: String): List<SubscriptionFormat.Entry> {
+    /**
+     * Stable for a given name, so two exports of the same folders agree and
+     * a file read back matches its members to its groups.
+     */
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/data/accounts/SubscriptionCodec.kt#groupId
+    private fun groupId(name: String): String = UUID.nameUUIDFromBytes("linkedout-folder:$name".toByteArray()).toString()
+
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/data/accounts/SubscriptionCodec.kt#fromJson
+    private fun fromJson(text: String): List<Entry> {
         val root = runCatching { json.parseToJsonElement(text) }.getOrNull()
-            ?: return SubscriptionFormat.fromText(text)
+            ?: return SubscriptionFormat.fromText(text).map { Entry(it.handle, it.kind) }
         val list = when (root) {
             is JsonObject -> root["subscriptions"] as? JsonArray
             is JsonArray -> root
             else -> null
         } ?: return emptyList()
+
+        // Group names by id, then each account's first group, by the account's id in the file. Fritter's ids are
+        // numeric user ids, LinkedOut's are handles, and the member list refers to whichever the file used.
+        val groupNames = ((root as? JsonObject)?.get("subscriptionGroups") as? JsonArray).orEmpty()
+            .mapNotNull { it as? JsonObject }
+            .mapNotNull { group -> group.text("id")?.let { id -> group.text("name")?.let { id to it } } }
+            .toMap()
+        val folderOfProfile = LinkedHashMap<String, String>()
+        ((root as? JsonObject)?.get("subscriptionGroupMembers") as? JsonArray).orEmpty()
+            .mapNotNull { it as? JsonObject }
+            .forEach { member ->
+                val profile = member.text("profile_id") ?: return@forEach
+                val name = member.text("group_id")?.let(groupNames::get) ?: return@forEach
+                folderOfProfile.putIfAbsent(profile, name)
+            }
 
         return list.mapNotNull { element ->
             when (element) {
@@ -107,8 +181,8 @@ object SubscriptionCodec {
                     handle = element.text("screen_name") ?: element.text("screenName") ?: element.text("handle"),
                     kindField = element.text("linkedout_kind"),
                     url = element.text("url")
-                )
-                is JsonPrimitive -> element.contentOrNull?.let { SubscriptionFormat.entryOf(it) }
+                )?.let { Entry(it.handle, it.kind, folderOfProfile[element.text("id") ?: it.handle]) }
+                is JsonPrimitive -> element.contentOrNull?.let { SubscriptionFormat.entryOf(it) }?.let { Entry(it.handle, it.kind) }
                 else -> null
             }
         }

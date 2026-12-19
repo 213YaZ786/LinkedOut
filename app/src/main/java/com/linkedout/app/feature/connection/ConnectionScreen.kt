@@ -23,6 +23,9 @@ import com.linkedout.app.ui.component.pageCanScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.linkedout.app.core.network.HostThrottle
@@ -43,6 +46,8 @@ import org.koin.compose.koinInject
  * its state, whether the referrer retry was needed and whether the offscreen
  * browser had to take over, is what belongs on this screen once it exists.
  */
+private const val PAUSE_TICK_MS = 1_000L
+
 // "Connection" bare and pinned in FloatingFrame's top, the page scrolling under it and fading out, as LinkedOut's
 // SearchScreen.kt:139-144, from Frontr's
 // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/search/SearchScreen.kt#SearchScreen
@@ -51,7 +56,18 @@ import org.koin.compose.koinInject
 // not ported: SearchScreen's field, results, MediaViewer and focusRequester (Connection has one pane of state).
 @Composable
 fun ConnectionScreen(onBack: () -> Unit, throttle: HostThrottle = koinInject()) {
-    val cooldownMs = throttle.cooldownRemainingMs(LinkedInHost.HOST)
+    // The pause is watched while the screen shows and ends on its own: a value produced from the throttle, ticking until
+    // the cooldown is over, so "Paused after a rate limit" leaves when the pause ends.
+    // https://github.com/androidx/androidx/blob/androidx-main/compose/runtime/runtime/samples/src/main/java/androidx/compose/runtime/samples/ProduceStateSamples.kt#ProduceState
+    // not ported: ProduceStateSampleViewModel, Person, UiState (the sample's own model, here the throttle is the source)
+    // not ported: ProduceStateAwaitDispose (the sample's second function; the throttle has no observer to dispose)
+    val cooldownMs by produceState(throttle.cooldownRemainingMs(LinkedInHost.HOST), throttle) {
+        while (true) {
+            value = throttle.cooldownRemainingMs(LinkedInHost.HOST)
+            if (value <= 0L) break
+            delay(value.coerceAtMost(PAUSE_TICK_MS))
+        }
+    }
 
     val listState = rememberLazyListState()
     FloatingFrame(

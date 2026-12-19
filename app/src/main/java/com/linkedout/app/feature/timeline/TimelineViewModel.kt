@@ -3,6 +3,7 @@ package com.linkedout.app.feature.timeline
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.linkedout.app.core.common.AppError
+import com.linkedout.app.core.model.FollowedAccount
 import com.linkedout.app.core.model.Post
 import com.linkedout.app.data.accounts.AccountStore
 import com.linkedout.app.data.read.ReadPosts
@@ -260,11 +261,8 @@ class TimelineViewModel(
         // while the requests were out, which is allowed so that a switch
         // never waits for the network.
         val merged = if (everything || folder != asked) {
-            val inFolder = accounts.accounts.value
-                .filter { folder == null || it.folder == folder }
-                .map { it.handle.lowercase() }
-                .toSet()
-            repository.cached(folder).copy(errors = network.errors.filterKeys { it.lowercase() in inFolder })
+            // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/timeline/TimelineViewModel.kt#errorsIn
+            repository.cached(folder).copy(errors = errorsIn(network.errors, accounts.accounts.value, folder))
         } else {
             network
         }
@@ -321,7 +319,9 @@ class TimelineViewModel(
                 allPosts = cached.posts,
                 lastUpdatedMillis = cached.oldestFetchedAtMillis,
                 canLoadMore = cached.canLoadMore,
-                errors = emptyMap()
+                // A switch keeps the errors of the accounts in the folder it lands on and drops the others'.
+                // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/timeline/TimelineViewModel.kt#errorsIn
+                errors = errorsIn(_state.value.errors, accounts.accounts.value, name)
             )
             if (_state.value.loading) return@launch
             work.withLock {
@@ -386,6 +386,17 @@ class TimelineViewModel(
             }
         }
     }
+}
+
+/**
+ * The errors of the accounts in [folder], all of them for null.
+ * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/timeline/TimelineViewModel.kt#errorsIn
+ * The accounts are a parameter here (Frontr reads its store) so a test reaches the rule without a store.
+ */
+internal fun errorsIn(errors: Map<String, AppError>, accounts: List<FollowedAccount>, folder: String?): Map<String, AppError> {
+    if (folder == null) return errors
+    val inFolder = accounts.filter { it.folder == folder }.map { it.handle.lowercase() }.toSet()
+    return errors.filterKeys { it.lowercase() in inFolder }
 }
 
 /** A failed sweep of the whole pool is not worth repeating sooner. */

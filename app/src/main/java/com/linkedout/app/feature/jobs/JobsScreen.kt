@@ -282,7 +282,11 @@ internal fun JobsContent(
                     onRetry = if (state.cards.isEmpty()) search else loadMore,
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/samples/src/main/java/androidx/compose/foundation/samples/LazyDslSamples.kt#AnimateItemSample
                     // not ported: animateItemSample (the sample's function; its Add and Shuffle buttons and Text items are its own)
-                    modifier = Modifier.padding(horizontal = PageGutter, vertical = ZoneGap).animateItem()
+                    // Centred in the room under the header when no offer is under it, as a profile's error.
+                    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/feed/FeedScreen.kt#FeedScreen
+                    // not ported: FeedScreen (the screen is Frontr's own; only the error's half height is taken)
+                    modifier = (if (state.cards.isEmpty()) Modifier.fillParentMaxHeight(0.5f) else Modifier)
+                        .padding(horizontal = PageGutter, vertical = ZoneGap).animateItem()
                 )
             }
         }
@@ -304,7 +308,7 @@ internal fun JobsContent(
                         JobsStatus.Nothing -> Unit
                         JobsStatus.NoSaved -> Hint("No saved offer")
                         JobsStatus.Loading -> Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
-                            LoadingMark(size = 96.dp)
+                            LoadingMark(size = 72.dp)
                         }
                         // No hint line before a search: the field says what to type (the user, 2026-12-02).
                         JobsStatus.Hint -> Unit
@@ -344,7 +348,7 @@ internal fun JobsContent(
                 ) {
                   AnimatedContent(footerScreen, transitionSpec = jobsFadeThrough()) { contentState ->
                     when (contentState) {
-                        JobsFooter.Loading -> LoadingMark(size = 96.dp)
+                        JobsFooter.Loading -> LoadingMark(size = 28.dp)
                         // The end of a list says nothing (requests.md point 58).
                         JobsFooter.End -> Spacer(Modifier.height(0.dp))
                         JobsFooter.More -> BoldButton(onClick = loadMore) { Text("More offers") }

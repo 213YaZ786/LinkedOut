@@ -116,6 +116,7 @@ import com.linkedout.app.core.model.Post
 import com.linkedout.app.feature.media.MediaViewer
 import com.linkedout.app.ui.component.Avatar
 import com.linkedout.app.ui.component.ErrorPanel
+import com.linkedout.app.ui.component.EmptyZone
 import com.linkedout.app.ui.component.LocalInlinePlaying
 import com.linkedout.app.ui.component.PostCard
 import com.linkedout.app.ui.component.FoldedPost
@@ -329,12 +330,14 @@ fun FeedScreen(
                     // nothing). Not while loading, not with an error, as the draft shows.
                     if (feed != null && !state.loading && state.error == null) {
                         item(key = "noPosts") {
-                            Text(
-                                "LinkedIn shows no posts to visitors who are not signed in",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = LocalReadableInset.current).padding(horizontal = 16.dp, vertical = 32.dp).animateItem()
+                            // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/ui/component/EmptyZone.kt#EmptyZone
+                            // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/feed/FeedScreen.kt#FeedScreen
+                            // not ported: FeedScreen (the screen is this file's own; Frontr's :307-310 empty branch is taken)
+                            // Frontr's empty sub: a title and one line in the middle of the room under the header.
+                            EmptyZone(
+                                title = "No posts yet",
+                                message = "LinkedIn shows none to guests",
+                                modifier = Modifier.fillParentMaxHeight(0.5f).padding(horizontal = LocalReadableInset.current).animateItem()
                             )
                         }
                     }

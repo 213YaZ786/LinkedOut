@@ -41,9 +41,9 @@
     </queries>
 
     <!--
-      intentMatchingFlags as Notes' application: another app's explicit intent must match the component's filter
-      (Android 16's Safer Intents); the app's own and the system's are not checked. The VIEW and SEND filters
-      declare what MainActivity takes.
+      intentMatchingFlags as Notes' application: an explicit intent another app sends must match the component's
+      filter (Android 16's Safer Intents); it never applies within the app. The VIEW and SEND filters declare
+      what MainActivity takes.
       https://github.com/213YaZ786/Notes/blob/main/app/src/main/AndroidManifest.xml#application
     -->
     <application

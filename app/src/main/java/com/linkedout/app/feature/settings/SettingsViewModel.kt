@@ -2,6 +2,10 @@ package com.linkedout.app.feature.settings
 
 import com.linkedout.app.core.update.UpdateMode
 import android.content.Context
+import android.content.res.Resources
+import coil3.SingletonImageLoader
+import com.linkedout.app.core.model.FollowedAccount
+import com.linkedout.app.data.accounts.SubscriptionFormat
 import com.linkedout.app.R
 import android.net.Uri
 import java.io.ByteArrayOutputStream
@@ -27,6 +31,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/**
+ * What an import says: the accounts followed, those already followed and the folders made, in plurals.
+ * Frontr builds it inline in importAccounts (:99-109); a function here so a test reads it for 1 and 2.
+ * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/settings/SettingsViewModel.kt#importAccounts
+ */
+internal fun importMessage(resources: Resources, added: Int, already: Int, folders: Int): String =
+    resources.getQuantityString(R.plurals.followed_new_accounts, added, added) +
+        (if (already > 0) ", $already already followed" else "") +
+        (if (folders > 0) ", in ${resources.getQuantityString(R.plurals.folders_count, folders, folders.toString())}" else "")
 
 class SettingsViewModel(
     private val store: SettingsStore,
@@ -60,8 +74,11 @@ class SettingsViewModel(
     /** Writes the followed list to a file the reader picked. */
     fun exportAccounts(uri: Uri) {
         val list = accounts.accounts.value
+        // The folders go with the accounts, as Frontr's export.
+        // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/settings/SettingsViewModel.kt#SettingsViewModel
+        val folders = accounts.folders.value
         viewModelScope.launch {
-            val text = SubscriptionCodec.export(list)
+            val text = SubscriptionCodec.export(list, folders)
             val written = withContext(Dispatchers.IO) {
                 runCatching {
                     context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } != null
@@ -106,9 +123,20 @@ class SettingsViewModel(
             _message.value = if (entries.isEmpty()) {
                 "No accounts found in that file"
             } else {
-                val added = accounts.addAll(entries)
+                // A folder the file names is made and the new account filed in it. An account already followed
+                // and still in Main takes the file's folder too, one filed on this phone since is left where it is.
+                // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/settings/SettingsViewModel.kt#SettingsViewModel
+                // not ported: Frontr's AccountStore.addAll filing in one write (here createFolder and setFolder, AccountStore is not in this change)
+                val added = accounts.addAll(entries.map { SubscriptionFormat.Entry(it.handle, it.kind) })
                 val already = entries.size - added
-                context.resources.getQuantityString(R.plurals.followed_new_accounts, added, added) + if (already > 0) ", $already already followed" else ""
+                entries.filter { it.folder != null }.forEach { entry ->
+                    val current = accounts.accounts.value.firstOrNull { it.handle.equals(entry.handle, ignoreCase = true) }
+                    if (current != null && current.folder == FollowedAccount.MAIN) {
+                        accounts.setFolder(entry.handle, accounts.createFolder(entry.folder.orEmpty()) ?: FollowedAccount.MAIN)
+                    }
+                }
+                val folders = entries.mapNotNull { it.folder }.distinct().size
+                importMessage(context.resources, added, already, folders)
             }
         }
     }
@@ -121,6 +149,14 @@ class SettingsViewModel(
 
     private val _storageBytes = MutableStateFlow<Long?>(null)
     val storageBytes: StateFlow<Long?> = _storageBytes.asStateFlow()
+
+    /**
+     * Pictures Coil keeps on disk so a second look at a post costs nothing, counted apart from the saved posts: the
+     * images weigh megabytes, the posts kilobytes.
+     * https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/settings/SettingsViewModel.kt#imageCacheBytes
+     */
+    private val _imageCacheBytes = MutableStateFlow<Long?>(null)
+    val imageCacheBytes: StateFlow<Long?> = _imageCacheBytes.asStateFlow()
 
     /** How many media files are kept for offline reading, and their weight. */
     private val _savedMedia = MutableStateFlow<Pair<Int, Long>?>(null)
@@ -226,11 +262,29 @@ class SettingsViewModel(
 
     fun measureStorage() {
         viewModelScope.launch { _storageBytes.value = cache.sizeBytes() }
+        // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/settings/SettingsViewModel.kt#measureStorage
+        viewModelScope.launch {
+            _imageCacheBytes.value = withContext(Dispatchers.IO) {
+                runCatching { SingletonImageLoader.get(context).diskCache?.size ?: 0L }.getOrDefault(0L)
+            }
+        }
         viewModelScope.launch(Dispatchers.IO) {
             offline.refresh()
             _savedMedia.value = offline.entries().size to offline.sizeBytes()
         }
         _guestCookies.value = cookies.count()
+    }
+
+    /** Frees the pictures. They come back on their own the next time a post is read. */
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/settings/SettingsViewModel.kt#clearImageCache
+    fun clearImageCache() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching { SingletonImageLoader.get(context).diskCache?.clear() }
+            }
+            _message.value = "Cached images cleared"
+            measureStorage()
+        }
     }
 
     fun setUpdates(mode: UpdateMode) = store.update { it.copy(updates = mode) }
