@@ -90,6 +90,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -145,6 +147,8 @@ fun GlassVideo(
 
     var playing by remember(player) { mutableStateOf(player.isPlaying) }
     var state by remember(player) { mutableIntStateOf(player.playbackState) }
+    var wantsToPlay by remember(player) { mutableStateOf(player.playWhenReady) }
+    var suppressionReason by remember(player) { mutableIntStateOf(player.playbackSuppressionReason) }
     var ratio by remember(player) { mutableFloatStateOf(0f) }
     var speed by remember(player) { mutableFloatStateOf(player.playbackParameters.speed) }
     // A file that cannot be read says so, as Media3's PlayerView shows its
@@ -155,6 +159,18 @@ fun GlassVideo(
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playing = isPlaying
+            }
+
+            // PlayerView's ComponentListener.onPlayWhenReadyChanged calls updateBuffering: the mark follows playWhenReady too
+            // https://github.com/androidx/media/blob/release/libraries/ui/src/main/java/androidx/media3/ui/PlayerView.java#updateBuffering
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                wantsToPlay = playWhenReady
+            }
+
+            // Util.shouldShowPlayButton reads the suppression reason too, so the button follows it
+            // https://github.com/androidx/media/blob/release/libraries/common/src/main/java/androidx/media3/common/util/Util.java#shouldShowPlayButton
+            override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+                suppressionReason = playbackSuppressionReason
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -179,6 +195,7 @@ fun GlassVideo(
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
+    UpdatePlaybackStatus(paused = !playing)
 
     // Inside a viewer the controls follow the viewer's own chrome state (LocalViewerChrome: the buttons
     // around the media come and go with them, one tap for both, as Google Photos and ReFra); alone, the
@@ -189,8 +206,10 @@ fun GlassVideo(
     // Each touch restarts the wait before the controls leave.
     var touches by remember(player) { mutableIntStateOf(0) }
     val ended = state == Player.STATE_ENDED
-    LaunchedEffect(shown, playing, menu, touches) {
-        if (shown && playing && !menu) {
+    // The controls stay only when PlayerView would show them indefinitely, else they leave after the wait, unless a menu is open.
+    // https://github.com/androidx/media/blob/release/libraries/ui/src/main/java/androidx/media3/ui/PlayerView.java#shouldShowControllerIndefinitely
+    LaunchedEffect(shown, state, wantsToPlay, menu, touches) {
+        if (shown && !shouldShowControllerIndefinitely(state, wantsToPlay) && !menu) {
             delay(HIDE_AFTER_MS)
             shown = false
         }
@@ -391,17 +410,8 @@ fun GlassVideo(
     LaunchedEffect(visibility) { if (visibility) start() }
 
     fun playOrPause() {
-        when {
-            ended -> {
-                player.seekTo(0L)
-                player.play()
-            }
-            player.isPlaying -> player.pause()
-            else -> {
-                if (player.playbackState == Player.STATE_IDLE) player.prepare()
-                player.play()
-            }
-        }
+        // Util.handlePlayPauseButtonAction: the play action when the play button shows, the pause action otherwise
+        handlePlayPauseButtonAction(player)
         touches++
     }
 
@@ -517,7 +527,8 @@ fun GlassVideo(
             Text(
                 "Can't play this video",
                 style = MaterialTheme.typography.titleMedium.overVideo(),
-                color = MaterialTheme.colorScheme.onSurface,
+                // Over the black ground: the night of the scheme, as the double tap's mark (onDarkGround).
+                color = MaterialTheme.colorScheme.onDarkGround().onSurface,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 48.dp, vertical = 40.dp)
             )
@@ -526,9 +537,34 @@ fun GlassVideo(
 
         if (!controls) return@Box
 
+        // A tap on the picture, and the click action of TalkBack, show the controls or hide them.
+        // https://github.com/androidx/media/blob/release/libraries/ui/src/main/java/androidx/media3/ui/PlayerView.java#toggleControllerVisibility
+        // not ported: useController (platform: the layer exists only when controls is true)
+        fun toggleControllerVisibility() {
+            val controllerHideOnTouch = true
+            if (isDoubleTapping) return
+            if (!shown) {
+                shown = true
+            } else if (controllerHideOnTouch) {
+                shown = false
+            }
+            menu = false
+            touches++
+        }
+
         Box(
             Modifier
                 .fillMaxSize()
+                // PlayerView.updateContentDescription: "Hide player controls" while they are fully shown, "Show player
+                // controls" otherwise (Media3's strings exo_controls_hide and exo_controls_show, res/values/strings.xml).
+                // https://github.com/androidx/media/blob/release/libraries/ui/src/main/java/androidx/media3/ui/PlayerView.java#updateContentDescription
+                .semantics {
+                    contentDescription = if (shown) "Hide player controls" else "Show player controls"
+                    onClick {
+                        toggleControllerVisibility()
+                        true
+                    }
+                }
                 // DoubleTapGestureListener.onSingleTapUp: a tap in the mode, seen at its up, is a progress. GestureDetector's
                 // onSingleTapUp is a tap, never a drag or a long press: the pointer stays within the touch slop and comes up
                 // before the long press timeout. Seen on the Initial pass, as waitForUpOrCancellation does, so the touch
@@ -555,13 +591,7 @@ fun GlassVideo(
                     // DoubleTapPlayerView's gesture listener: onTap is GestureDetector's onSingleTapConfirmed (ignored in the
                     // mode), onDoubleTap its onDoubleTap.
                     detectTapGestures(
-                        onTap = {
-                            if (!isDoubleTapping) {
-                                shown = !shown
-                                menu = false
-                                touches++
-                            }
-                        },
+                        onTap = { toggleControllerVisibility() },
                         onDoubleTap = { at ->
                             if (!isDoubleTapping) {
                                 keepInDoubleTapMode()
@@ -691,6 +721,11 @@ fun GlassVideo(
                 }
             }
 
+            // PlayerView's exo_buffering sits under the controller, centred (exo_player_view.xml): the controls cover it
+            // while they show, and they leave while a film buffers to play (shouldShowControllerIndefinitely).
+            // https://github.com/androidx/media/blob/release/libraries/ui/src/main/res/layout/exo_player_view.xml
+            BufferingView(state, wantsToPlay, Modifier.align(Alignment.Center))
+
             AnimatedVisibility(
                 visible = shown,
                 enter = fadeIn() + scaleIn(initialScale = 0.8f),
@@ -708,13 +743,13 @@ fun GlassVideo(
                     RoundGlass(
                         icon = when {
                             ended -> PlayerIcons.Replay
-                            playing -> PlayerIcons.Pause
-                            else -> PlayerIcons.Play
+                            shouldShowPlayButton(wantsToPlay, state, suppressionReason, true) -> PlayerIcons.Play
+                            else -> PlayerIcons.Pause
                         },
                         label = when {
                             ended -> "Play again"
-                            playing -> "Pause"
-                            else -> "Play"
+                            shouldShowPlayButton(wantsToPlay, state, suppressionReason, true) -> "Play"
+                            else -> "Pause"
                         },
                         size = 76.dp,
                         accent = true
@@ -863,6 +898,124 @@ fun DarkGround(content: @Composable () -> Unit) {
     val look = rememberGlassLook(night, enabled = LocalGlass.current != null, quiet = LocalGlass.current?.quiet == true)
     MaterialTheme(colorScheme = night) {
         CompositionLocalProvider(LocalGlass provides look, content = content)
+    }
+}
+
+/**
+ * The controls stay when the state is IDLE or ENDED or the player is not to play (controllerAutoShow always on).
+ * https://github.com/androidx/media/blob/release/libraries/ui/src/main/java/androidx/media3/ui/PlayerView.java#shouldShowControllerIndefinitely
+ * not ported: player null and COMMAND_GET_TIMELINE with getCurrentTimeline (platform: the player is never null here and
+ * an empty timeline is IDLE)
+ */
+internal fun shouldShowControllerIndefinitely(playbackState: Int, playWhenReady: Boolean): Boolean {
+    val controllerAutoShow = true
+    return controllerAutoShow &&
+        (playbackState == Player.STATE_IDLE ||
+            playbackState == Player.STATE_ENDED ||
+            !playWhenReady)
+}
+
+/**
+ * Whether the centre button is a play button (else a pause button).
+ * https://github.com/androidx/media/blob/release/libraries/common/src/main/java/androidx/media3/common/util/Util.java#shouldShowPlayButton
+ * not ported: player null (platform: the player is never null here)
+ */
+internal fun shouldShowPlayButton(player: Player, shouldShowPlayIfSuppressed: Boolean = true): Boolean =
+    shouldShowPlayButton(player.playWhenReady, player.playbackState, player.playbackSuppressionReason, shouldShowPlayIfSuppressed)
+
+internal fun shouldShowPlayButton(
+    playWhenReady: Boolean,
+    playbackState: Int,
+    playbackSuppressionReason: Int,
+    shouldShowPlayIfSuppressed: Boolean
+): Boolean =
+    !playWhenReady ||
+        playbackState == Player.STATE_IDLE ||
+        playbackState == Player.STATE_ENDED ||
+        (shouldShowPlayIfSuppressed &&
+            playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
+            playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_SCRUBBING)
+
+/**
+ * The play button's action: prepare when idle, back to the start when ended, then play.
+ * https://github.com/androidx/media/blob/release/libraries/common/src/main/java/androidx/media3/common/util/Util.java#handlePlayButtonAction
+ */
+internal fun handlePlayButtonAction(player: Player): Boolean {
+    val state = player.playbackState
+    var methodTriggered = false
+    if (state == Player.STATE_IDLE && player.isCommandAvailable(Player.COMMAND_PREPARE)) {
+        player.prepare()
+        methodTriggered = true
+    } else if (state == Player.STATE_ENDED && player.isCommandAvailable(Player.COMMAND_SEEK_TO_DEFAULT_POSITION)) {
+        player.seekToDefaultPosition()
+        methodTriggered = true
+    }
+    if (player.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)) {
+        player.play()
+        methodTriggered = true
+    }
+    return methodTriggered
+}
+
+/**
+ * The pause button's action.
+ * https://github.com/androidx/media/blob/release/libraries/common/src/main/java/androidx/media3/common/util/Util.java#handlePauseButtonAction
+ */
+internal fun handlePauseButtonAction(player: Player): Boolean {
+    if (player.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)) {
+        player.pause()
+        return true
+    }
+    return false
+}
+
+/**
+ * The centre button's action: the play action when the play button shows, else the pause action.
+ * https://github.com/androidx/media/blob/release/libraries/common/src/main/java/androidx/media3/common/util/Util.java#handlePlayPauseButtonAction
+ */
+internal fun handlePlayPauseButtonAction(player: Player, playIfSuppressed: Boolean = true): Boolean =
+    if (shouldShowPlayButton(player, playIfSuppressed)) handlePlayButtonAction(player) else handlePauseButtonAction(player)
+
+/**
+ * PlayerView.updateBuffering with SHOW_BUFFERING_WHEN_PLAYING: the spinner shows when the state is STATE_BUFFERING and
+ * playWhenReady. The bufferingView is the app's LoadingMark at the size of the centre Play button.
+ * https://github.com/androidx/media/blob/release/libraries/ui/src/main/java/androidx/media3/ui/PlayerView.java#updateBuffering
+ */
+@Composable
+internal fun BufferingView(playbackState: Int, playWhenReady: Boolean, modifier: Modifier = Modifier) {
+    val showBuffering = SHOW_BUFFERING_WHEN_PLAYING
+    val showBufferingSpinner =
+        playbackState == Player.STATE_BUFFERING &&
+            (showBuffering == SHOW_BUFFERING_ALWAYS || (showBuffering == SHOW_BUFFERING_WHEN_PLAYING && playWhenReady))
+    if (showBufferingSpinner) LoadingMark(modifier.testTag(BUFFERING_VIEW_TAG), size = 76.dp)
+}
+
+internal const val BUFFERING_VIEW_TAG = "exo_buffering"
+private const val SHOW_BUFFERING_NEVER = 0
+private const val SHOW_BUFFERING_WHEN_PLAYING = 1
+private const val SHOW_BUFFERING_ALWAYS = 2
+
+/**
+ * The screen stays on while a film plays and only then: mpv-android clears FLAG_KEEP_SCREEN_ON when paused and adds
+ * it otherwise. Here the host view's flag, put back to what it was on dispose.
+ * https://github.com/mpv-android/mpv-android/blob/master/app/src/main/java/is/xyz/mpv/MPVActivity.kt#L1722-L1731
+ * not ported: updatePiPParams (platform: no picture in picture here)
+ * not ported: ic_play_arrow_black_24dp, ic_pause_black_24dp (in GlassVideo.kt.tpl#GlassVideo)
+ */
+@Composable
+internal fun UpdatePlaybackStatus(paused: Boolean) {
+    val window = LocalView.current
+    val FLAG_KEEP_SCREEN_ON = true
+    fun clearFlags(flags: Boolean) { if (flags) window.keepScreenOn = false }
+    fun addFlags(flags: Boolean) { if (flags) window.keepScreenOn = true }
+    DisposableEffect(window, paused) {
+        val keepScreenOnBefore = window.keepScreenOn
+        if (paused) {
+            clearFlags(FLAG_KEEP_SCREEN_ON)
+        } else {
+            addFlags(FLAG_KEEP_SCREEN_ON)
+        }
+        onDispose { window.keepScreenOn = keepScreenOnBefore }
     }
 }
 
