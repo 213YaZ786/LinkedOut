@@ -159,8 +159,9 @@ class LeftHandedTest : ScreenshotBase() {
     }
 
     // https://github.com/213YaZ786/LinkedOut/blob/main/app/src/test/java/com/linkedout/app/screenshot/FoldersScreenshotTest.kt#FoldersScreenshotTest
+    // https://github.com/213YaZ786/LinkedOut/blob/main/app/src/test/java/com/linkedout/app/screenshot/FoldersScreenshotTest.kt#FoldersScreenshotTest
     @Test
-    fun foldersAddStartsOnTheLeftWhenItIsOn() {
+    fun foldersAddStaysAtTheBottomCentreWhenLeftHandedIsOn() {
         // Point 81: the bottom centre serves both hands, so Add stays there with the setting on.
         val (centre, width) = foldersAddCentreAndWidth(left = true)
         assertTrue("$centre of $width", kotlin.math.abs(centre - width / 2) < width / 10)

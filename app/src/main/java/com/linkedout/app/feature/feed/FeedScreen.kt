@@ -1,5 +1,30 @@
 package com.linkedout.app.feature.feed
 
+import android.content.ActivityNotFoundException
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.net.Uri
+import android.provider.ContactsContract
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
+import kotlin.math.roundToInt
+import com.linkedout.app.MainActivity
+import com.linkedout.app.core.link.LinkedInLink
+import com.linkedout.app.ui.component.BoldIconButton
 import com.linkedout.app.ui.glass.rememberGlassBackdrop
 import com.linkedout.app.ui.glass.glassSource
 import com.linkedout.app.ui.glass.LocalGlassBackdrop
@@ -192,6 +217,11 @@ fun FeedScreen(
 
     val feed = state.feed
     val name = feed?.displayName?.takeIf { it.isNotBlank() && it != handle }
+    // Add to home screen (point 88), offered only where the launcher can pin (Infinity's ShortcutManager through
+    // androidx's ShortcutManagerCompat), as Frontr's FeedScreen.
+    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/feed/FeedScreen.kt#FeedScreen
+    val context = LocalContext.current
+    val canPin = remember(context) { ShortcutManagerCompat.isRequestPinShortcutSupported(context) }
 
     viewing?.let { (media, index) ->
         // The viewer holds the pictures only (the avatar belongs to no
@@ -296,6 +326,12 @@ fun FeedScreen(
                         // not ported: the lightbox's own moderation and alt text (LinkedIn banners carry none)
                         onOpenBanner = { url ->
                             viewing = listOf(MediaItem(previewUrl = url, downloadUrl = url, type = MediaType.PHOTO)) to 0
+                        },
+                        onAddToHome = if (canPin) {
+                            { scope.launch { requestPinShortcut(context, handle, kind, name, profileIcon(context, feed?.avatarUrl)) } }
+                        } else null,
+                        onAddToContacts = {
+                            startOrSay(context, getNewContactIntent(handle, kind, name, feed), "No contacts app")
                         }
                     )
                 }
@@ -477,9 +513,14 @@ internal fun ProfileHeader(
     isFollowing: Boolean,
     onToggleFollow: () -> Unit,
     onOpenAvatar: (String) -> Unit,
-    onOpenBanner: (String) -> Unit
+    onOpenBanner: (String) -> Unit,
+    /** Pins the profile on the phone's home screen; null where the launcher cannot. */
+    onAddToHome: (() -> Unit)? = null,
+    /** Hands the profile to the phone's contacts app; null draws no button. */
+    onAddToContacts: (() -> Unit)? = null
 ) {
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     val hold = rememberMediaPolicy().hold
     val inset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val readable = LocalReadableInset.current
@@ -531,11 +572,32 @@ internal fun ProfileHeader(
                     Avatar(url = avatar, name = name ?: handle, size = AvatarSize)
                 }
                 // The buttons row: justify_end, px_lg 16, pt_md 12 below the banner.
-                Row(
+                // A flow starting right of the avatar's ring: at 200 % text the round actions and Follow wrap onto a second
+                // line instead of being cut or reaching the avatar.
+                // Add to home screen before Follow, only where the launcher can pin, as Frontr's header row (point 88):
+                // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/feed/ProfileHeader.kt#ProfileHeader
+                // Add to contacts beside it (point 91).
+                FlowRow(
                     Modifier.align(Alignment.TopEnd)
-                        .padding(top = ProfileBannerHeight + 8.dp, end = 16.dp + readable),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        .padding(
+                            top = ProfileBannerHeight + 8.dp,
+                            start = AvatarLeft + AvatarSize + AvatarRing * 2 + 8.dp + readable,
+                            end = 16.dp + readable
+                        ),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (onAddToHome != null) {
+                        BoldIconButton(onClick = onAddToHome) {
+                            Icon(LinkedOutIcons.AddToHomeScreenRounded, contentDescription = "Add to home screen")
+                        }
+                    }
+                    if (onAddToContacts != null) {
+                        BoldIconButton(onClick = onAddToContacts) {
+                            Icon(LinkedOutIcons.ContactPageRounded, contentDescription = "Add to contacts")
+                        }
+                    }
                     FollowButton(following = isFollowing, onClick = onToggleFollow)
                 }
             }
@@ -591,7 +653,15 @@ internal fun ProfileHeader(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                place?.let { ProfileItem(LinkedOutIcons.LocationOnRounded, "Location", it) }
+                                // The place opens the phone's maps app (point 87), a tap as the website's row below.
+                                place?.let {
+                                    ProfileItem(
+                                        LinkedOutIcons.LocationOnRounded, "Location", it,
+                                        modifier = Modifier.clickable(role = Role.Button) {
+                                            startOrSay(context, getViewPostalAddressIntent(it), "No maps app")
+                                        }
+                                    )
+                                }
                                 employer?.let { ProfileItem(LinkedOutIcons.DomainRounded, "Company", it) }
                                 school?.let { ProfileItem(LinkedOutIcons.SchoolRounded, "School", it) }
                             }
@@ -675,6 +745,123 @@ private val AvatarTop: Dp = 104.dp
 private val AvatarLeft: Dp = 10.dp
 
 private enum class FeedFooter { Loading, Retry, More, End }
+
+// Hands an intent to the phone and says so when no app answers, as SharedDocuments.view tells a missing PDF reader.
+// https://github.com/213YaZ786/LinkedOut/blob/main/app/src/main/java/com/linkedout/app/core/media/SharedDocuments.kt#view
+// not ported: view's typed first attempt (platform: only a PDF reader is typed)
+// not ported: toast (platform: a tap already runs on the main thread)
+internal fun startOrSay(context: Context, intent: Intent, missing: String) {
+    try {
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, missing, Toast.LENGTH_SHORT).show()
+    }
+}
+
+// The place on the maps app, as AOSP Contacts opens a postal address (point 87).
+// https://android.googlesource.com/platform/packages/apps/Contacts/+/refs/heads/main/src/com/android/contacts/util/StructuredPostalUtils.java#getViewPostalAddressIntent
+// not ported: getViewPostalAddressDirectionsIntent (point 87)
+// not ported: getPostalAddressDirectionsUri (point 87)
+internal fun getViewPostalAddressIntent(postalAddress: String): Intent =
+    Intent(Intent.ACTION_VIEW, getPostalAddressUri(postalAddress))
+
+internal fun getPostalAddressUri(postalAddress: String): Uri =
+    Uri.parse("geo:0,0?q=" + Uri.encode(postalAddress))
+
+// A new contact in the phone's contacts app, as AOSP Dialer's IntentUtil builds it: ACTION_INSERT on the contacts'
+// address, filled with the name, the job title and the company, and the profile's address as a website row (point 91).
+// The contacts app asks before it saves. A company keeps its name in the company field only.
+// https://android.googlesource.com/platform/packages/apps/Dialer/+/refs/heads/main/java/com/android/dialer/util/IntentUtil.java#getNewContactIntent
+// not ported: getSendSmsIntent (point 91)
+// not ported: getAddToExistingContactIntent (point 91)
+internal fun getNewContactIntent(): Intent =
+    Intent(Intent.ACTION_INSERT, ContactsContract.Contacts.CONTENT_URI)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+internal fun getNewContactIntent(handle: String, kind: AccountKind, name: String?, feed: Feed?): Intent {
+    val intent = getNewContactIntent()
+    val person = kind == AccountKind.PERSON
+    populateContactIntent(
+        intent,
+        name = name ?: handle,
+        jobTitle = if (person) feed?.headline else null,
+        company = if (person) feed?.currentCompany else name ?: handle,
+        website = profileAddress(handle, kind)
+    )
+    return intent
+}
+
+private fun populateContactIntent(intent: Intent, name: String, jobTitle: String?, company: String?, website: String) {
+    intent.putExtra(ContactsContract.Intents.Insert.NAME, name)
+    if (jobTitle != null) {
+        intent.putExtra(ContactsContract.Intents.Insert.JOB_TITLE, jobTitle)
+    }
+    if (company != null) {
+        intent.putExtra(ContactsContract.Intents.Insert.COMPANY, company)
+    }
+    val row = ContentValues().apply {
+        put(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Website.CONTENT_ITEM_TYPE)
+        put(ContactsContract.CommonDataKinds.Website.URL, website)
+    }
+    intent.putParcelableArrayListExtra(ContactsContract.Intents.Insert.DATA, arrayListOf(row))
+}
+
+// The profile's public linkedin.com address, the one MainActivity's VIEW filter reads (LinkedInLink's builders).
+internal fun profileAddress(handle: String, kind: AccountKind): String =
+    if (kind == AccountKind.PERSON) LinkedInLink.profileUrl(handle) else LinkedInLink.companyUrl(handle, kind.segment)
+
+// Ported from Infinity's subreddit/shortcut/ShortcutManager.getInfo through Frontr's getInfo: the shortcut's intent to
+// the app's own activity, its package set, a new task, the id "<package>.shortcut.<...>", always badged with the app's
+// icon. As Frontr's, the intent is an explicit VIEW of the page's public address, so it goes through the app's link
+// handling and opens that person's or company's page only; the label is the profile's name (point 88).
+// Taken from Infinity, AGPL-3.0: this part stays under AGPL-3.0.
+// https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/feed/FeedScreen.kt#getInfo
+// not ported: ViewSubredditDetailActivity's EXTRA_SUBREDDIT_NAME_KEY and ACTION_MAIN (platform: the address carries the profile)
+internal fun getInfo(context: Context, handle: String, kind: AccountKind, name: String?, icon: IconCompat): ShortcutInfoCompat {
+    val shortcut = Intent(Intent.ACTION_VIEW, Uri.parse(profileAddress(handle, kind)), context, MainActivity::class.java)
+    shortcut.setPackage(context.packageName)
+    shortcut.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    val shortcutId = context.packageName + ".shortcut." + kind.segment + "." + handle
+    return ShortcutInfoCompat.Builder(context, shortcutId)
+        .setIntent(shortcut)
+        .setShortLabel(name ?: handle)
+        .setAlwaysBadged()
+        .setIcon(icon)
+        .build()
+}
+
+// Ported from Frontr's requestPinShortcut, itself Infinity's ShortcutManager.requestPinShortcut: androidx's
+// ShortcutManagerCompat.requestPinShortcut with no callback, asked only where isRequestPinShortcutSupported is true, so
+// the launcher shows its own confirmation. Taken from Infinity, AGPL-3.0: this part stays under AGPL-3.0.
+// https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/feed/FeedScreen.kt#requestPinShortcut
+// not ported: the dynamic shortcut calls, savers and listeners (platform: androidx's own class is called)
+internal fun requestPinShortcut(context: Context, handle: String, kind: AccountKind, name: String?, icon: IconCompat): Boolean {
+    if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) return false
+    return ShortcutManagerCompat.requestPinShortcut(context, getInfo(context, handle, kind, name, icon), null)
+}
+
+// The shortcut's icon, Frontr's communityIcon: the avatar through the app's image loader (every picture goes through the
+// isolated decoder, SafeCoilDecoder) at the launcher's icon size, made an adaptive bitmap as getIconMaxWidth's note says:
+// the visible size times 1 + 2 * AdaptiveIconDrawable.getExtraInsetFraction(), the picture in its middle. No avatar, or
+// none decoded: the app's own mark. Taken from Infinity, AGPL-3.0: this part stays under AGPL-3.0.
+// https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/feed/FeedScreen.kt#communityIcon
+// not ported: communityIcon (in FeedScreen.kt#profileIcon)
+// not ported: Glide's request (platform: Coil's loader replaces Glide)
+internal suspend fun profileIcon(context: Context, url: String?): IconCompat {
+    val visible = ShortcutManagerCompat.getIconMaxWidth(context)
+    val icon = url?.let {
+        runCatching {
+            val request = ImageRequest.Builder(context).data(it).size(visible).allowHardware(false).build()
+            (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
+        }.getOrNull()
+    } ?: return IconCompat.createWithResource(context, R.mipmap.ic_launcher)
+    val size = (visible * (1 + 2 * AdaptiveIconDrawable.getExtraInsetFraction())).roundToInt()
+    val inset = (size - visible) / 2
+    val adaptive = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    Canvas(adaptive).drawBitmap(icon, null, Rect(inset, inset, inset + visible, inset + visible), Paint(Paint.FILTER_BITMAP_FLAG))
+    return IconCompat.createWithAdaptiveBitmap(adaptive)
+}
 
 // Follow as Material 3 Expressive's medium button with a leading icon, a clickable Row, no Material control, as MTGA's:
 // 56 dp high, its container a glass pane (BoldButton's own zone: GlassTarget, glassZone), the primary filling it for

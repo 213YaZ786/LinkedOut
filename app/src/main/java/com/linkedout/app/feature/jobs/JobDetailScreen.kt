@@ -1,5 +1,8 @@
 package com.linkedout.app.feature.jobs
 
+import android.content.Intent
+import android.provider.CalendarContract
+import com.linkedout.app.feature.feed.startOrSay
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -165,6 +168,7 @@ internal fun JobDetailContent(
                         kept = kept,
                         onApply = { LinkRouter.openOutside(context, detail.url) },
                         onToggleSave = onToggleSave,
+                        onAddToCalendar = { startOrSay(context, createCalendarEventIntent(detail), "No calendar app") },
                         onOpenCompany = onOpenCompany
                     )
                 }
@@ -184,6 +188,7 @@ private fun Head(
     kept: Boolean,
     onApply: () -> Unit,
     onToggleSave: () -> Unit,
+    onAddToCalendar: () -> Unit,
     onOpenCompany: (handle: String, kind: AccountKind) -> Unit
 ) {
     // The company is a tap when its address is a page the app shows (a company, a school or a showcase page); the
@@ -261,9 +266,32 @@ private fun Head(
                         Icon(LinkedOutIcons.Bookmark, contentDescription = if (kept) "Saved" else "Save", tint = tint)
                     }
                 }
+                // Add to calendar beside Save (point 92): the calendar app asks the time and saves.
+                BoldIconButton(onClick = onAddToCalendar) {
+                    Icon(LinkedOutIcons.CalendarAddOnRounded, contentDescription = "Add to calendar")
+                }
             }
         }
     }
+}
+
+// The calendar app's new event, as Google's ad kit builds it for a create-calendar-event request (only the intent's
+// lines): ACTION_INSERT on the events' address with the title, the description and the location, here "Apply: <offer>,
+// <company>", the offer's address and its place. No time is given, so the calendar app asks for it (point 92).
+// https://github.com/google/google-ctf/blob/master/2020/quals/pwn-app-ads/app/ads-impl/src/main/java/com/ads/sdk/impl/webview/AdWebViewClient.java#L73-L79
+// not ported: the begin and end times (point 92)
+internal fun createCalendarEventIntent(detail: JobDetail): Intent {
+    val title = listOf(detail.title, detail.company).filter { it.isNotBlank() }.joinToString(", ", prefix = "Apply: ")
+    val description = detail.url
+    val location = detail.location
+    val intent = Intent(Intent.ACTION_INSERT)
+        .setData(CalendarContract.Events.CONTENT_URI)
+        .putExtra(CalendarContract.Events.TITLE, title)
+        .putExtra(CalendarContract.Events.DESCRIPTION, description)
+    if (location.isNotBlank()) {
+        intent.putExtra(CalendarContract.Events.EVENT_LOCATION, location)
+    }
+    return intent
 }
 
 @Composable

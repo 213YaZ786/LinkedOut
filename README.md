@@ -68,7 +68,15 @@ ask for more.
 ## Install
 
 Download the APK from the [Releases](https://github.com/213YaZ786/LinkedOut/releases)
-page and install it. Android 12 or newer is required.
+page and install it. Android 12 or newer is required. [Store](https://github.com/213YaZ786/Store), our installer, then keeps it up to date.
+
+## Check the file
+
+Each release gives the file's SHA-512 and SHA-256 and the SHA-256 of the certificate that signed it.
+
+- The file: `sha256sum LinkedOut-<version>.apk` must give the release's line.
+- The certificate: `apksigner verify --print-certs LinkedOut-<version>.apk` must give `2b47625e39d7b546c711ba4b2682d5cfa3cd08698a6f31517108a4620685d36d`.
+- Where it was built: `gh attestation verify LinkedOut-<version>.apk -R 213YaZ786/LinkedOut`.
 
 ## Having a problem?
 
@@ -103,4 +111,4 @@ Links are checked before they open, after [URLCheck](https://github.com/Triangul
 
 Code is ported from [SparkButton](https://github.com/connyduck/sparkbutton) (Apache-2.0), [FlorisBoard](https://github.com/florisboard/florisboard) (Apache-2.0, the setup steps), [AndroidX](https://github.com/androidx/androidx) (Apache-2.0, the wavy progress and the grouped menu), [Dictionary](https://github.com/rdoeffinger/Dictionary) (Apache-2.0, the download manager query), [fetchaller-mcp](https://github.com/Averyy/fetchaller-mcp) (MIT, the job search parameters and cards), [DoubleTapPlayerView](https://github.com/vkay94/DoubleTapPlayerView) (MIT, the player's double tap), [mpv-android](https://github.com/mpv-android/mpv-android) (MIT, the player's brightness and volume drags) and [linkedin-easy-apply-bot](https://github.com/joaosilvalopes/linkedin-easy-apply-bot) (MIT, the result count).
 
-MIT licensed, except the tab that scrolls its list back to the top when tapped again, taken from [Jerboa](https://github.com/LemmyNet/jerboa), and a read post's tint, from [Infinity for Reddit](https://github.com/Docile-Alligator/Infinity-For-Reddit), which stay under AGPL-3.0. The terms of AGPL-3.0 apply to the app as built.
+MIT licensed, except the tab that scrolls its list back to the top when tapped again, taken from [Jerboa](https://github.com/LemmyNet/jerboa), a read post's tint and a profile's shortcut on the home screen, from [Infinity for Reddit](https://github.com/Docile-Alligator/Infinity-For-Reddit), which stay under AGPL-3.0. The terms of AGPL-3.0 apply to the app as built.

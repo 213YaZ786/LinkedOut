@@ -73,6 +73,7 @@ import com.linkedout.app.navigation.LocalReadableInset
 import com.linkedout.app.ui.component.Avatar
 import com.linkedout.app.ui.component.BannerAction
 import com.linkedout.app.ui.component.BoldButton
+import com.linkedout.app.ui.component.BoldIconButton
 import com.linkedout.app.ui.component.GlassTarget
 import com.linkedout.app.ui.component.PostCard
 import com.linkedout.app.ui.component.Zone
@@ -228,7 +229,9 @@ class ProfileHeaderLinkedOutDraftScreenshotTest : ScreenshotBase() {
                 isFollowing = true,
                 onToggleFollow = {},
                 onOpenAvatar = {},
-                onOpenBanner = {}
+                onOpenBanner = {},
+                onAddToHome = {},
+                onAddToContacts = {}
             )
             Column(
                 Modifier.padding(horizontal = LocalReadableInset.current),
@@ -421,8 +424,17 @@ private fun DraftHeader(following: Boolean, content: HeaderContent) {
                 // The buttons row: justify_end, px_lg 16, pt_md 12 below the banner.
                 Row(
                     Modifier.align(Alignment.TopEnd).padding(top = ProfileBannerHeight + 8.dp, end = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // Add to home screen and Add to contacts before Follow, as the real header's row (points 88, 91):
+                    // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/feed/ProfileHeader.kt#ProfileHeader
+                    BoldIconButton(onClick = {}) {
+                        Icon(LinkedOutIcons.AddToHomeScreenRounded, contentDescription = "Add to home screen")
+                    }
+                    BoldIconButton(onClick = {}) {
+                        Icon(LinkedOutIcons.ContactPageRounded, contentDescription = "Add to contacts")
+                    }
                     FollowButton(following = following, onClick = {})
                 }
             }
