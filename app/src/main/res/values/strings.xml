@@ -61,6 +61,10 @@
         <item quantity="one">Exported %d account</item>
         <item quantity="other">Exported %d accounts</item>
     </plurals>
+    <plurals name="folder_accounts">
+        <item quantity="one">%d account</item>
+        <item quantity="other">%d accounts</item>
+    </plurals>
     <plurals name="followed_new_accounts">
         <item quantity="one">Followed %d new account</item>
         <item quantity="other">Followed %d new accounts</item>

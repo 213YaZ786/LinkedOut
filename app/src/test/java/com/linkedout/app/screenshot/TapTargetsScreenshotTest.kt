@@ -20,7 +20,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.setContent
@@ -120,7 +120,7 @@ class TapTargetsScreenshotTest : ScreenshotBase() {
     fun foldersOpenNow() {
         seedFolders()
         capture("folders_open_now", interact = {
-            compose.onAllNodesWithText("Open")[0].performClick()
+            compose.onAllNodesWithContentDescription(", closed", substring = true)[0].performClick()
             compose.waitForIdle()
         }) { FoldersScreen(onBack = {}) }
     }
@@ -135,7 +135,7 @@ class TapTargetsScreenshotTest : ScreenshotBase() {
         seedFolders()
         (1..10).forEach { n -> follow("reader-$n", "Reader $n", AccountKind.PERSON, "Clients") }
         capture("folders_scrolled", interact = {
-            compose.onAllNodesWithText("Open")[0].performClick()
+            compose.onAllNodesWithContentDescription(", closed", substring = true)[0].performClick()
             compose.waitForIdle()
             statusBarThenSwipe()
         }, phoneOnly = true) { FoldersScreen(onBack = {}) }
