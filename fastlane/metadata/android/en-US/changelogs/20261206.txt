@@ -1,0 +1,4 @@
+Fixes
+Job offers: the title, the company, the place and the date are shown whole at a large font, and the company's name is easier to read.
+Saved media: a long account name stays whole at a large font.
+TalkBack: each saved photo or video says what it is and whose it is.

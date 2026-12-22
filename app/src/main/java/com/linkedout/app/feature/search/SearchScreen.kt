@@ -158,7 +158,7 @@ internal fun SearchContent(
             R.plurals.search_saved_posts, state.savedCount,
             java.text.NumberFormat.getIntegerInstance().format(state.savedCount)
         )
-    } else "Search saved posts"
+    } else "Search"
 
     FloatingFrame(
         bottom = 0.dp,

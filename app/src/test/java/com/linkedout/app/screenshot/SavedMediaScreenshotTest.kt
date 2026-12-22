@@ -1,8 +1,20 @@
 package com.linkedout.app.screenshot
 
+import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.text.TextLayoutResult
+import com.linkedout.app.core.model.JobCard
+import com.linkedout.app.feature.jobs.JobsContent
+import com.linkedout.app.feature.jobs.JobsUiState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.robolectric.RuntimeEnvironment
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -112,6 +124,71 @@ class SavedMediaScreenshotTest : ScreenshotBase() {
         compose.waitForIdle()
         compose.onAllNodesWithText("Nothing saved yet").assertCountEquals(1)
         compose.onAllNodesWithText("Delete all").assertCountEquals(0)
+    }
+
+    // Point 99. A window tall enough for the whole grid, so the lazy list composes every tile. The text layouts are read
+    // through the node's action, as NightTextTest does.
+    // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/ui/ui/src/commonMain/kotlin/androidx/compose/ui/semantics/SemanticsProperties.kt#GetTextLayoutResult
+    // not ported: GetTextLayoutResult (platform: Compose's own semantics action is read as it ships)
+    private fun tallPage(fontScale: Float, body: @Composable () -> Unit) {
+        RuntimeEnvironment.setQualifiers("w411dp-h2400dp-420dpi")
+        RuntimeEnvironment.setFontScale(fontScale)
+        compose.activity.setContent { LinkedOutTheme(darkTheme = false, dynamicColor = false) { body() } }
+        compose.waitForIdle()
+    }
+
+    private fun assertWhole(text: String, lines: Int? = null) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.single()
+        assertFalse("$text is cut", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+        if (lines != null) assertEquals("$text lines", lines, layout.lineCount)
+    }
+
+    @Test
+    fun everyTileSaysWhatAndWhose() {
+        tallPage(1f) { Page(grid) }
+        fun tiles(description: String) = compose.onAllNodes(
+            hasContentDescription(description) and SemanticsMatcher("opens the post") {
+                it.config.getOrNull(SemanticsActions.OnClick)?.label == "Open the post"
+            }
+        )
+        tiles("Photo by @sundarpichai").assertCountEquals(3)
+        tiles("Video by @sundarpichai").assertCountEquals(1)
+        tiles("Photo by @microsoft").assertCountEquals(2)
+        tiles("Video by @microsoft").assertCountEquals(1)
+    }
+
+    @Test
+    fun handleStaysOnOneLineAtTwiceTheFont() {
+        tallPage(2f) { Page(grid) }
+        assertWhole("@sundarpichai", lines = 1)
+    }
+
+    @Test
+    fun offerPlaceAndDateAreWholeAtTwiceTheFont() {
+        val card = JobCard(
+            id = "1",
+            title = "Ingénieur en développement de micropuces pour analyse biomédicale H/F",
+            company = "Inserm",
+            location = "Marseille",
+            postedDate = "2026-11-28",
+            url = ""
+        )
+        tallPage(2f) {
+            JobsContent(
+                state = JobsUiState(keywords = "ingénieur", searched = "ingénieur" to "", cards = listOf(card)),
+                saved = emptyList(),
+                setKeywords = {},
+                setLocation = {},
+                search = {},
+                setFilters = {},
+                loadMore = {},
+                onOpenJob = {}
+            )
+        }
+        assertWhole("Marseille, Nov 28, 2026")
     }
 
     @Composable

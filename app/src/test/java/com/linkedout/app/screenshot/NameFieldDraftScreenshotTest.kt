@@ -19,6 +19,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.linkedout.app.feature.accounts.NameDialog
 import com.linkedout.app.navigation.ReadableScroll
+import com.linkedout.app.ui.checkScreen
 import com.linkedout.app.ui.glass.LocalGlass
 import com.linkedout.app.ui.glass.glassGround
 import com.linkedout.app.ui.glass.rememberGlassLook
@@ -128,7 +129,9 @@ class NameFieldDraftScreenshotTest : ScreenshotBase() {
                 }
                 compose.waitForIdle()
                 interact()
-                captureScreenRoboImage("src/test/screenshots/${name}_edge_${edge}.png", roborazziOptions = edgeOptions)
+                val path = "src/test/screenshots/${name}_edge_${edge}.png"
+                captureScreenRoboImage(path, roborazziOptions = edgeOptions)
+                checkScreen(path)
             }
         } finally {
             RuntimeEnvironment.setQualifiers(savedQualifiers)

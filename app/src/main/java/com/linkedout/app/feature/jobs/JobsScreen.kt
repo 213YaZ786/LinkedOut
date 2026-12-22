@@ -42,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.linkedout.app.core.model.ExperienceLevelFilters
 import com.linkedout.app.core.model.JobCard
@@ -416,21 +415,20 @@ private fun JobCardZone(card: JobCard, onClick: () -> Unit, modifier: Modifier =
         ) {
             Avatar(url = card.logoUrl, name = card.company.ifBlank { card.title }, size = 48.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(card.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // The offer's words wrap whole: at 200 % text an ellipsis lost the date.
+                Text(card.title, style = MaterialTheme.typography.titleMedium)
                 if (card.company.isNotBlank()) {
-                    Text(card.company, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(card.company, style = MaterialTheme.typography.bodyMedium)
                 }
                 // Joined with a comma, as AOSP Dialer's CallLogEntryText.java joinSecondaryTextComponents (https://android.googlesource.com/platform/packages/apps/Dialer/+/refs/heads/main/java/com/android/dialer/calllogutils/CallLogEntryText.java).
                 Text(
                     listOfNotNull(card.location.takeIf { it.isNotBlank() }, postedLabel(card.postedDate)).joinToString(", "),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                // The first badge LinkedIn gives the offer ("Actively hiring"), one line in the accent.
+                // The first badge LinkedIn gives the offer ("Actively hiring"), in the accent.
                 card.badges.firstOrNull()?.let {
-                    Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                    Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
         }

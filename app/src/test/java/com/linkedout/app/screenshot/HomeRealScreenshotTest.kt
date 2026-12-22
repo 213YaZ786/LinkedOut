@@ -11,6 +11,7 @@ import com.linkedout.app.data.settings.AutoDownload
 import com.linkedout.app.data.settings.Settings
 import com.linkedout.app.data.settings.ThemeMode
 import com.linkedout.app.navigation.ReadableScroll
+import com.linkedout.app.ui.checkScreen
 import org.robolectric.RuntimeEnvironment
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -101,13 +102,15 @@ class HomeRealScreenshotTest : RealScreenBase() {
         waitFor("update number 1.")
         compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
+        val path = "src/test/screenshots/home_left_handed_phone_light.png"
         compose.onRoot().captureRoboImage(
-            "src/test/screenshots/home_left_handed_phone_light.png",
+            path,
             roborazziOptions = RoborazziOptions(
                 compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0f),
                 recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5)
             )
         )
+        checkScreen(path)
     }
 
     @Test

@@ -56,6 +56,11 @@ import com.linkedout.app.ui.component.BoldIconButton
 import com.linkedout.app.ui.component.ErrorPanel
 import com.linkedout.app.ui.component.Zone
 import com.linkedout.app.ui.component.ZoneGap
+import com.linkedout.app.ui.component.LABEL_CONTRAST
+import com.linkedout.app.ui.component.readableOver
+import com.linkedout.app.ui.component.washedGround
+import com.linkedout.app.ui.glass.LocalGlass
+import com.linkedout.app.ui.theme.zone
 import com.linkedout.app.ui.component.PageGutter
 import com.linkedout.app.ui.icon.LinkedOutIcons
 import org.koin.androidx.compose.koinViewModel
@@ -194,6 +199,22 @@ private fun Head(
     // The company is a tap when its address is a page the app shows (a company, a school or a showcase page); the
     // page's kind rides with the handle, as Accounts opens a profile. Otherwise it stays plain text.
     val company = LinkedInLink.parse(detail.companyUrl) as? LinkedInLink.Company
+    // The company's name in the raw accent measured 4.22 on the washed ground. Its colour is taken by its ratio against
+    // what lies under it: the ground, its wash from the top, the card, and the chip's own tint when it is a tap. The
+    // accent is kept while it reaches 4.5, else its on colour, which keeps the hue.
+    // https://raw.githubusercontent.com/213YaZ786/LinkedOut/main/app/src/main/java/com/linkedout/app/ui/component/ZoneSurface.kt#readableOver
+    // not ported: readableOver (in https://raw.githubusercontent.com/213YaZ786/LinkedOut/main/app/src/main/java/com/linkedout/app/ui/component/ZoneSurface.kt#readableOver)
+    val glass = LocalGlass.current
+    val scheme = MaterialTheme.colorScheme
+    val card = if (glass == null) scheme.zone else washedGround(
+        glass.halos.fold(glass.ground) { under, halo -> washedGround(under, halo.color) },
+        glass.zoneTint
+    )
+    val chipTint = scheme.primary.copy(alpha = 0.12f)
+    val companyColor = readableOver(
+        if (company != null) washedGround(card, chipTint) else card,
+        scheme.primary, scheme.onPrimaryContainer, LABEL_CONTRAST, third = scheme.onSurface
+    )
     Zone(Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = ZoneGap)) {
         Column(
             Modifier.padding(20.dp),
@@ -207,19 +228,19 @@ private fun Head(
                     // A small zone of its own, so that it reads as a tap (the validated mockup).
                     Zone(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        color = chipTint,
                         onClick = { onOpenCompany(company.slug, AccountKind.ofSegment(company.segment)) }
                     ) {
                         Text(
                             detail.company,
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = companyColor,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                         )
                     }
                 } else {
-                    Text(detail.company, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
+                    Text(detail.company, style = MaterialTheme.typography.titleMedium, color = companyColor, textAlign = TextAlign.Center)
                 }
             }
             // Joined with a comma, as AOSP Dialer's CallLogEntryText.java joinSecondaryTextComponents (https://android.googlesource.com/platform/packages/apps/Dialer/+/refs/heads/main/java/com/android/dialer/calllogutils/CallLogEntryText.java).

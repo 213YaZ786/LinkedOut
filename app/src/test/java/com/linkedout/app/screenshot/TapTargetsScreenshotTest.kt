@@ -38,6 +38,7 @@ import com.linkedout.app.data.accounts.AccountStore
 import com.linkedout.app.di.appModule
 import com.linkedout.app.feature.accounts.FoldersScreen
 import com.linkedout.app.navigation.ReadableScroll
+import com.linkedout.app.ui.checkScreen
 import com.linkedout.app.ui.component.BoldButton
 import com.linkedout.app.ui.component.PostCard
 import com.linkedout.app.ui.component.QuietButton
@@ -191,10 +192,9 @@ class TapTargetsScreenshotTest : ScreenshotBase() {
                     }
                 }
                 compose.waitForIdle()
-                captureScreenRoboImage(
-                    "src/test/screenshots/alert_now_${device}_${if (night) "dark" else "light"}.png",
-                    roborazziOptions = options
-                )
+                val path = "src/test/screenshots/alert_now_${device}_${if (night) "dark" else "light"}.png"
+                captureScreenRoboImage(path, roborazziOptions = options)
+                checkScreen(path)
             }
         }
     }

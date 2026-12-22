@@ -24,6 +24,7 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.linkedout.app.navigation.ReadableScroll
+import com.linkedout.app.ui.checkScreen
 import com.linkedout.app.ui.glass.LocalGlass
 import com.linkedout.app.ui.glass.glassGround
 import com.linkedout.app.ui.glass.rememberGlassLook
@@ -107,6 +108,7 @@ abstract class ScreenshotBase {
                 } else {
                     compose.onRoot().captureRoboImage(path, roborazziOptions = options)
                 }
+                checkScreen(path)
             }
         }
     }
@@ -177,7 +179,9 @@ abstract class ScreenshotBase {
                 }
                 compose.waitForIdle()
                 interact()
-                compose.onRoot().captureRoboImage("src/test/screenshots/${name}_edge_${edge}.png", roborazziOptions = options)
+                val path = "src/test/screenshots/${name}_edge_${edge}.png"
+                compose.onRoot().captureRoboImage(path, roborazziOptions = options)
+                checkScreen(path)
             }
         } finally {
             RuntimeEnvironment.setQualifiers(savedQualifiers)

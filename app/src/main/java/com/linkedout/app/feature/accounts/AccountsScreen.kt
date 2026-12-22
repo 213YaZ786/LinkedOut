@@ -334,7 +334,7 @@ fun AccountsScreen(
                                     notice = null
                                 },
                                 // The folder shown is what is counted; an empty one never says "Search 0 accounts".
-                                hints = if (inFolder.isEmpty()) listOf("Profile address", "Profile name") else listOf(
+                                hints = if (inFolder.isEmpty()) listOf("Address", "Name") else listOf(
                                     pluralStringResource(R.plurals.search_accounts_or_address, inFolder.size, inFolder.size),
                                     pluralStringResource(R.plurals.search_accounts, inFolder.size, inFolder.size)
                                 ),

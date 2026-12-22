@@ -15,6 +15,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -47,6 +49,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.linkedout.app.R
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -283,16 +287,23 @@ internal fun SavedMediaContent(
     }
 }
 
-/** An account's name and count above its cells, with the delete of its copies when it has any. */
+/**
+ * An account's name and count above its cells, with the delete of its copies when it has any. A FlowRow: at 200 % text
+ * the handle broke inside the word beside the button, so the button goes under the name when both do not fit.
+ * https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/foundation/foundation-layout/src/commonMain/kotlin/androidx/compose/foundation/layout/FlowLayout.kt#FlowRow
+ * not ported: FlowRow (platform: Compose's own FlowRow is called as it ships)
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AccountHeader(header: SavedHeader, onDelete: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    Row(
+    FlowRow(
         modifier = modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        itemVerticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(Modifier.weight(1f)) {
+        // No weight: a weighted name would take what the button leaves and never send it to the next line.
+        Column {
             Text("@${header.handle}", style = MaterialTheme.typography.titleSmall)
             Text(
                 pluralStringResource(R.plurals.saved_files, header.files, header.files) +
@@ -331,16 +342,22 @@ private fun PostBar(bar: SavedPostBar, onOpen: () -> Unit, onDelete: () -> Unit,
 /**
  * One saved media. Its picture is drawn by Coil at the cell's size through the isolated decoder like every picture
  * of the app. The cell has a shape (a square, as wide as the grid gives) and no text, so nothing in it can break.
+ * With no words of its own, TalkBack gets the media's kind and author, and "Open the post" as what a tap does.
+ * A saved file is a photo or a video (OfflineMedia's names), nothing else.
+ * https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/Clickable.kt#clickable
+ * not ported: clickable (platform: Compose's own clickable is called as it ships)
  */
 @Composable
 private fun Cell(cell: SavedCell, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val description = (if (cell.video) "Video by @" else "Photo by @") + cell.handle
     Box(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1f)
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(onClick = onOpen),
+            .clickable(onClickLabel = "Open the post", onClick = onOpen)
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
         if (cell.thumb != null) {
@@ -354,7 +371,7 @@ private fun Cell(cell: SavedCell, onOpen: () -> Unit, modifier: Modifier = Modif
         if (cell.video) {
             Icon(
                 LinkedOutIcons.Play,
-                contentDescription = "Video",
+                contentDescription = null,
                 tint = if (cell.thumb != null) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(28.dp)
             )

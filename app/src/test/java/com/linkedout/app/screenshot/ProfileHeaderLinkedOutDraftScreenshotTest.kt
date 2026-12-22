@@ -1,6 +1,8 @@
 package com.linkedout.app.screenshot
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -169,7 +171,8 @@ class ProfileHeaderLinkedOutDraftScreenshotTest : ScreenshotBase() {
     // The app's own header over its posts, a company when it has a website.
     @Composable
     private fun Screen(following: Boolean, content: HeaderContent) {
-        Column(Modifier.fillMaxSize()) {
+        // Taller than the window: it scrolls as in the app, else the last card is squeezed.
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             ProfileHeader(
                 handle = content.handle,
                 name = content.name,

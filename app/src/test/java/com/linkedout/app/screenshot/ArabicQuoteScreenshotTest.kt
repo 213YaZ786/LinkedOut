@@ -1,5 +1,7 @@
 package com.linkedout.app.screenshot
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -114,7 +116,8 @@ class ArabicQuoteScreenshotTest : ScreenshotBase() {
 
     @Composable
     private fun Cards() {
-        Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Taller than the window: it scrolls as in the app, else the last card is squeezed.
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(arabicQuotingArabic, latinQuotingLongArabic, latinQuotingNoName).forEach {
                 PostCard(post = it, onClick = {}, onOpenLink = {}, onDownload = {})
             }

@@ -21,6 +21,7 @@ import com.linkedout.app.core.link.LinkExpansion
 import com.linkedout.app.core.link.LinkSheet
 import com.linkedout.app.core.link.Shorteners
 import com.linkedout.app.navigation.ReadableScroll
+import com.linkedout.app.ui.checkScreen
 import com.linkedout.app.ui.glass.LocalGlass
 import com.linkedout.app.ui.glass.glassGround
 import com.linkedout.app.ui.glass.rememberGlassLook
@@ -135,7 +136,9 @@ class LinkSheetExpandDraftScreenshotTest : ScreenshotBase() {
                 }
                 compose.waitForIdle()
                 interact()
-                captureScreenRoboImage("src/test/screenshots/${name}_edge_${edge}.png", roborazziOptions = edgeOptions)
+                val path = "src/test/screenshots/${name}_edge_${edge}.png"
+                captureScreenRoboImage(path, roborazziOptions = edgeOptions)
+                checkScreen(path)
             }
         } finally {
             RuntimeEnvironment.setQualifiers(savedQualifiers)

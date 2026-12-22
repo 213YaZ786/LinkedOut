@@ -37,7 +37,11 @@ import com.linkedout.app.ui.component.SelectableDropdownMenuItem
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.linkedout.app.ui.component.BoldButton
@@ -371,7 +375,7 @@ fun TimelineScreen(
         }
     }
 
-    // One glass capsule, nothing under it: the folder switch, "Search saved posts" (hidden while nobody is followed: an
+    // One glass capsule, nothing under it: the folder switch, "Search" (hidden while nobody is followed: an
     // empty input field, as the draft draws it), the alert on a failure only. MTGA keeps its feed pill (All) in the same
     // case: the feed switcher stays at the top even when empty.
     // https://github.com/213YaZ786/MTGA/blob/main/app/src/main/java/com/mtga/app/feature/timeline/TimelineScreen.kt#TimelineScreen
@@ -382,7 +386,16 @@ fun TimelineScreen(
             AppBarWithSearch(
                 inputField = {
                     if (state.followedCount > 0) {
-                        SearchCapsuleHint(LinkedOutIcons.Search, listOf("Search saved posts"), onOpenSearch)
+                        // "Search saved posts" was cut at 200 % text. TalkBack still reads it, as one button.
+                        Box(
+                            Modifier.clearAndSetSemantics {
+                                contentDescription = "Search saved posts"
+                                role = Role.Button
+                                onClick { onOpenSearch(); true }
+                            }
+                        ) {
+                            SearchCapsuleHint(LinkedOutIcons.Search, listOf("Search"), onOpenSearch)
+                        }
                     }
                 },
                 navigationIcon = feedSwitch,
