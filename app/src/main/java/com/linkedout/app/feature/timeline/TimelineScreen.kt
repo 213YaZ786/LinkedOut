@@ -353,16 +353,19 @@ fun TimelineScreen(
     // not ported: the sample's Box, its fixed size, background and the toggle button around the visible flag
     // not ported: AnimatedVisibilityWithBooleanVisibleParamNoReceiver (the sample's function; its AnimatedVisibility is used here, inline)
     // not ported: TimelineScreen (the screen is this file's own, only the alert and the list's animated items are taken)
+    val motion = MaterialTheme.motionScheme
     val alert: @Composable () -> Unit = {
         AnimatedVisibility(
             visible = somethingWrong,
             // The fade on the theme's default effects spring, the scale and the room on its default spatial spring (Suite U19).
             // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
+            // The scale at Menu.kt's ClosedScaleTarget:
+            // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#DropdownMenuContent
             enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec(), initialScale = 0.6f) +
+                scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec(), initialScale = 0.8f) +
                 expandHorizontally(MaterialTheme.motionScheme.defaultSpatialSpec()),
             exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec(), targetScale = 0.6f) +
+                scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec(), targetScale = 0.8f) +
                 shrinkHorizontally(MaterialTheme.motionScheme.defaultSpatialSpec())
         ) {
             BannerAction(
@@ -462,7 +465,7 @@ fun TimelineScreen(
                         onRetry = { viewModel.refresh() },
                         // Centred in what is left under the banner.
                         // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
-                        modifier = Modifier.fillParentMaxHeight(0.7f).animateItem()
+                        modifier = Modifier.fillParentMaxHeight(0.7f).animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())
                     )
                 }
             }
@@ -544,7 +547,7 @@ fun TimelineScreen(
                                 actionLabel = if (none.third) "Open Folders" else null,
                                 onAction = if (none.third) onOpenFolders else null,
                                 // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
-                                modifier = Modifier.fillParentMaxHeight(0.7f).animateItem()
+                                modifier = Modifier.fillParentMaxHeight(0.7f).animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())
                             )
                         }
                     }
@@ -554,7 +557,7 @@ fun TimelineScreen(
                             AllReadState(
                                 onShowRead = { viewModel.setHideRead(feedKey, false) },
                                 // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
-                                modifier = Modifier.fillParentMaxHeight(0.7f).animateItem()
+                                modifier = Modifier.fillParentMaxHeight(0.7f).animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())
                             )
                         }
                     }
@@ -574,7 +577,7 @@ fun TimelineScreen(
                         }
                         if (mutedWord != null && post.id !in revealed) {
                             // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
-                            Box(Modifier.animateItem()) { FoldedPost(mutedWord, onShow = { revealed = revealed + post.id }) }
+                            Box(Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())) { FoldedPost(mutedWord, onShow = { revealed = revealed + post.id }) }
                             return@items
                         }
                         PostCard(
@@ -592,7 +595,7 @@ fun TimelineScreen(
                             // Posts arrive and merge while the list is on screen. Animating placement means a card
                             // slides into its row instead of teleporting (MTGA's TimelineScreen).
                             // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
-                            modifier = Modifier.animateItem()
+                            modifier = Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())
                         )
                     }
 
@@ -601,7 +604,7 @@ fun TimelineScreen(
                         TimelineFooter(
                             state = state,
                             onLoadMore = { viewModel.loadMore(manual = true) },
-                            modifier = Modifier.animateItem()
+                            modifier = Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())
                         )
                     }
                 }
@@ -653,7 +656,7 @@ internal fun TimelineFooter(state: TimelineUiState, onLoadMore: () -> Unit, modi
     }
     // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/src/commonMain/kotlin/androidx/compose/animation/AnimationModifier.kt#animateContentSize
     Box(
-        modifier = modifier.fillMaxWidth().animateContentSize(),
+        modifier = modifier.fillMaxWidth().animateContentSize(motionScheme.defaultSpatialSpec()),
         contentAlignment = Alignment.Center
     ) {
         // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme

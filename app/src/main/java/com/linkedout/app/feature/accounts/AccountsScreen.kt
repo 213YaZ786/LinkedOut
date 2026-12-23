@@ -299,6 +299,7 @@ fun AccountsScreen(
         }
     }
 
+    val motion = MaterialTheme.motionScheme
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
@@ -408,6 +409,7 @@ fun AccountsScreen(
                         notice = null
                     },
                     placeholder = "Profile address",
+                    onCard = false,
                     leadingIcon = { Icon(LinkedOutIcons.Search, contentDescription = null) },
                     trailingIcon = { Row(verticalAlignment = Alignment.CenterVertically) { fieldActions() } },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -421,14 +423,14 @@ fun AccountsScreen(
             // not ported: AnimateItemSample (its "Add new item" and "Shuffle" Buttons, the list of strings and Column, the
             // rows here are the accounts and the filter moves them)
             notice?.let { message ->
-                item(key = "notice") { Hint(message, Modifier.animateItem()) }
+                item(key = "notice") { Hint(message, Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())) }
             }
 
             if (candidate != null && !alreadyFollowed) {
                 // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                 item(key = "candidate") {
                     CandidateCard(
-                        modifier = Modifier.animateItem(),
+                        modifier = Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()),
                         handle = candidate,
                         kind = candidateKind,
                         onOpen = { open(candidate, candidateKind) },
@@ -440,14 +442,14 @@ fun AccountsScreen(
                 // the reader guessing at a field that has no guessable rule.
                 explain(queryKind)?.let { message ->
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
-                    item(key = "explain") { Hint(message, Modifier.animateItem()) }
+                    item(key = "explain") { Hint(message, Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())) }
                 }
             }
 
             // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
             items(visible, key = { it.handle }) { row ->
                 AccountCard(
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()),
                     row = row,
                     onClick = { open(row.handle, row.kind) },
                     onFile = { filing = row },
@@ -457,7 +459,7 @@ fun AccountsScreen(
 
             if (rows.isEmpty() && trimmed.isEmpty()) {
                 // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
-                item(key = "empty") { EmptyState(Modifier.animateItem().fillParentMaxHeight(0.7f)) }
+                item(key = "empty") { EmptyState(Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()).fillParentMaxHeight(0.7f)) }
             } else if (folder != null && inFolder.isEmpty() && trimmed.isEmpty()) {
                 // Each state says its own words (requests.md point 58): nobody followed, or a folder with no profile.
                 // https://raw.githubusercontent.com/213YaZ786/LinkedOut/main/app/src/main/java/com/linkedout/app/feature/accounts/AccountsScreen.kt#AccountsScreen
@@ -559,10 +561,12 @@ internal fun AccountCard(
                     AnimatedVisibility(
                         visible = row.unread > 0,
                         // The fade on the theme's default effects spring, the scale on its default spatial spring (Suite U19).
+                        // The scale at Menu.kt's ClosedScaleTarget:
+                        // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#DropdownMenuContent
                         enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                            scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec(), initialScale = 0.6f),
+                            scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec(), initialScale = 0.8f),
                         exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                            scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec(), targetScale = 0.6f)
+                            scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec(), targetScale = 0.8f)
                     ) {
                         Box(Modifier.padding(top = 4.dp)) {
                             Box(
@@ -625,7 +629,7 @@ private fun <S> fadeThrough(): AnimatedContentTransitionScope<S>.() -> ContentTr
     val motionScheme = MaterialTheme.motionScheme
     return {
         (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec()))
-            .using(SizeTransform(clip = false))
+            .using(SizeTransform(clip = false, sizeAnimationSpec = { _, _ -> motionScheme.defaultSpatialSpec() }))
     }
 }
 

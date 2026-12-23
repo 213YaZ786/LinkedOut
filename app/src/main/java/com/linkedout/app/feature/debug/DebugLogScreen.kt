@@ -84,6 +84,7 @@ fun DebugLogScreen(onBack: () -> Unit) {
     // page's first row of actions, last and in the error colour; the snackbar floats in the frame's overlay.
     // not ported: SearchScreen's field, results, MediaViewer and focusRequester (the log has its own rows).
     val listState = rememberLazyListState()
+    val motion = MaterialTheme.motionScheme
     FloatingFrame(
         bottom = navigationBarBottom(),
         scroll = listState,
@@ -172,7 +173,7 @@ fun DebugLogScreen(onBack: () -> Unit) {
                     "Last page received: ${body.url}, ${body.text.length} characters",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.animateItem().padding(vertical = 4.dp)
+                    modifier = Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()).padding(vertical = 4.dp)
                 )
                 }
             }
@@ -181,7 +182,7 @@ fun DebugLogScreen(onBack: () -> Unit) {
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                     items(keyed, key = { it.first }) { (_, entry) ->
                         ZoneSurface(
-                            modifier = Modifier.animateItem().fillMaxWidth(),
+                            modifier = Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()).fillMaxWidth(),
                             shape = MaterialTheme.shapes.large,
                             color = MaterialTheme.colorScheme.surfaceContainer
                         ) {

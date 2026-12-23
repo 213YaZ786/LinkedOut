@@ -258,6 +258,7 @@ private fun ConversationView(
     }
 
     // The list under FloatingFrame's padding, the post 16 dp under the status bar (Frontr's ConversationView :271-281).
+    val motion = MaterialTheme.motionScheme
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
@@ -270,15 +271,15 @@ private fun ConversationView(
         ).plus(contentPadding)
     ) {
         // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/samples/src/main/java/androidx/compose/foundation/samples/LazyDslSamples.kt#AnimateItemSample
-        // Every item keeps its key and takes Modifier.animateItem(): replies, labels and the single-purpose rows (loading,
+        // Every item keeps its key and takes Modifier.animateItem: replies, labels and the single-purpose rows (loading,
         // failed, no replies, more) fade and move in and out as the thread arrives.
         // not ported: AnimateItemSample (the sample's function; its animateItem is used here, on our own items)
         // not ported: Add new item and Shuffle buttons, the list of strings (the sample's own demo)
         val ancestors = conversation?.ancestors.orEmpty()
         if (ancestors.isNotEmpty()) {
             // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
-            item(key = "earlier") { SectionLabel("Earlier in the conversation", Modifier.animateItem()) }
-            items(ancestors, key = { "a" + it.id }) { ReplyCard(it, Modifier.animateItem()) }
+            item(key = "earlier") { SectionLabel("Earlier in the conversation", Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())) }
+            items(ancestors, key = { "a" + it.id }) { ReplyCard(it, Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())) }
         }
 
         // The cards of earlier posts carry their own margin; the post sits on the page's gutter (Frontr's :282-300).
@@ -296,8 +297,8 @@ private fun ConversationView(
         val continuation = conversation?.continuation.orEmpty()
         if (continuation.isNotEmpty()) {
             // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
-            item(key = "threadlabel") { SectionLabel("Thread", Modifier.animateItem()) }
-            items(continuation, key = { "t" + it.id }) { ReplyCard(it, Modifier.animateItem()) }
+            item(key = "threadlabel") { SectionLabel("Thread", Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())) }
+            items(continuation, key = { "t" + it.id }) { ReplyCard(it, Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())) }
         }
 
         // What the replies area says, it says centred in the space left, as Frontr's :308-358 (fillParentMaxHeight); the
@@ -306,7 +307,7 @@ private fun ConversationView(
             // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
             ThreadState.Loading -> item(key = "loading") {
                 Row(
-                    modifier = Modifier.animateItem().fillParentMaxHeight(0.5f).fillMaxWidth().padding(horizontal = 24.dp),
+                    modifier = Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()).fillParentMaxHeight(0.5f).fillMaxWidth().padding(horizontal = 24.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -319,7 +320,7 @@ private fun ConversationView(
             is ThreadState.Failed -> item(key = "failed") {
                 val presentation = thread.error.present()
                 Column(
-                    modifier = Modifier.animateItem().padding(horizontal = PageGutter).fillParentMaxHeight(0.5f).fillMaxWidth().padding(horizontal = 24.dp),
+                    modifier = Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()).padding(horizontal = PageGutter).fillParentMaxHeight(0.5f).fillMaxWidth().padding(horizontal = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
                 ) {
@@ -350,7 +351,7 @@ private fun ConversationView(
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                     item(key = "noreplies") {
                         Box(
-                            Modifier.animateItem().fillParentMaxHeight(0.5f).fillMaxWidth().padding(horizontal = 24.dp),
+                            Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()).fillParentMaxHeight(0.5f).fillMaxWidth().padding(horizontal = 24.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -369,13 +370,13 @@ private fun ConversationView(
                             item(key = "r$chainIndex-${reply.id}") {
                                 // Answers inside a chain sit slightly in, so the
                                 // exchange reads as one conversation.
-                                ReplyCard(reply, Modifier.animateItem().then(if (index > 0) Modifier.padding(start = 24.dp) else Modifier))
+                                ReplyCard(reply, Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()).then(if (index > 0) Modifier.padding(start = 24.dp) else Modifier))
                             }
                         }
                     }
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                     item(key = "more") {
-                        Box(Modifier.animateItem().fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                             BoldButton(onClick = { LinkRouter.openOutside(context, postUrl(post)) }) {
                                 Text("See all comments on LinkedIn")
                             }

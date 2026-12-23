@@ -157,6 +157,7 @@ internal fun JobsContent(
         softEdge = true,
         top = { FloatingTop("Jobs") }
     ) { padding ->
+    val motion = MaterialTheme.motionScheme
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
@@ -260,7 +261,7 @@ internal fun JobsContent(
             // not ported: simpleAnimatedContentSample (the sample's function; its AnimatedContent is used inline)
             // not ported: foo, bar, baz (the sample's own demo functions)
             item(key = "count") {
-                Box(Modifier.animateItem().animateContentSize()) {
+                Box(Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()).animateContentSize(motion.defaultSpatialSpec())) {
                 AnimatedContent(count, transitionSpec = jobsFadeThrough()) { contentState ->
                 Text(
                     contentState,
@@ -285,7 +286,7 @@ internal fun JobsContent(
                     // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/feed/FeedScreen.kt#FeedScreen
                     // not ported: FeedScreen (the screen is Frontr's own; only the error's half height is taken)
                     modifier = (if (state.cards.isEmpty()) Modifier.fillParentMaxHeight(0.55f) else Modifier)
-                        .padding(horizontal = PageGutter, vertical = ZoneGap).animateItem()
+                        .padding(horizontal = PageGutter, vertical = ZoneGap).animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())
                 )
             }
         }
@@ -301,7 +302,7 @@ internal fun JobsContent(
         // not ported: simpleAnimatedContentSample (the sample's function; its AnimatedContent is used inline)
         // not ported: foo, bar, baz (the sample's own demo functions)
         item(key = "state") {
-            Box(Modifier.animateContentSize()) {
+            Box(Modifier.animateContentSize(motion.defaultSpatialSpec())) {
                 AnimatedContent(screen, transitionSpec = jobsFadeThrough()) { contentState ->
                     when (contentState) {
                         JobsStatus.Nothing -> Unit
@@ -327,7 +328,7 @@ internal fun JobsContent(
         // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/samples/src/main/java/androidx/compose/foundation/samples/LazyDslSamples.kt#AnimateItemSample
         // not ported: animateItemSample (the sample's function; its Add and Shuffle buttons and Text items are its own)
         items(if (showSaved) saved.map(SavedJob::toCard) else state.cards, key = { it.id }) { card ->
-            JobCardZone(card = card, onClick = { onOpenJob(card) }, modifier = Modifier.animateItem())
+            JobCardZone(card = card, onClick = { onOpenJob(card) }, modifier = Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()))
         }
 
         if (!showSaved && state.cards.isNotEmpty()) {
@@ -344,7 +345,7 @@ internal fun JobsContent(
                 // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                 // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/src/commonMain/kotlin/androidx/compose/animation/AnimationModifier.kt#animateContentSize
                 Box(
-                    Modifier.animateItem().fillMaxWidth().animateContentSize().padding(16.dp),
+                    Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()).fillMaxWidth().animateContentSize(motion.defaultSpatialSpec()).padding(16.dp),
                     contentAlignment = Alignment.Center
                 ) {
                   // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
@@ -396,6 +397,7 @@ private fun SearchField(
         value = value,
         onValueChange = onValueChange,
         placeholder = placeholder,
+        onCard = true,
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
         keyboardActions = KeyboardActions(onNext = { onAction() }, onSearch = { onAction() }),
         modifier = Modifier.fillMaxWidth()

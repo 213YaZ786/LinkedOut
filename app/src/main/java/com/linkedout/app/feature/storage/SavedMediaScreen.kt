@@ -223,7 +223,7 @@ internal fun SavedMediaContent(
                             contentAlignment = Alignment.Center,
                             transitionSpec = {
                                 (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec()))
-                                    .using(SizeTransform(clip = false))
+                                    .using(SizeTransform(clip = false, sizeAnimationSpec = { _, _ -> motionScheme.defaultSpatialSpec() }))
                             }
                         ) { files ->
                             Text(
@@ -241,7 +241,7 @@ internal fun SavedMediaContent(
                             contentAlignment = Alignment.Center,
                             transitionSpec = {
                                 (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec()))
-                                    .using(SizeTransform(clip = false))
+                                    .using(SizeTransform(clip = false, sizeAnimationSpec = { _, _ -> motionScheme.defaultSpatialSpec() }))
                             }
                         ) { bytes ->
                             if (bytes > 0) {
@@ -275,9 +275,9 @@ internal fun SavedMediaContent(
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/samples/src/main/java/androidx/compose/foundation/samples/LazyDslSamples.kt#AnimateItemSample
                     // not ported: animateItemSample (the sample's function; its Add and Shuffle buttons and Text items are its own)
                     when (row) {
-                        is SavedHeader -> AccountHeader(row, { deleteAccount(row.handle) }, Modifier.animateItem())
-                        is SavedPostBar -> PostBar(row, { onOpenPost(row.postId, row.handle) }, { deletePost(row.postId) }, Modifier.animateItem())
-                        is SavedCell -> Cell(row, { onOpenPost(row.postId, row.handle) }, Modifier.animateItem())
+                        is SavedHeader -> AccountHeader(row, { deleteAccount(row.handle) }, Modifier.animateItem(motionScheme.defaultEffectsSpec(), motionScheme.defaultSpatialSpec(), motionScheme.defaultEffectsSpec()))
+                        is SavedPostBar -> PostBar(row, { onOpenPost(row.postId, row.handle) }, { deletePost(row.postId) }, Modifier.animateItem(motionScheme.defaultEffectsSpec(), motionScheme.defaultSpatialSpec(), motionScheme.defaultEffectsSpec()))
+                        is SavedCell -> Cell(row, { onOpenPost(row.postId, row.handle) }, Modifier.animateItem(motionScheme.defaultEffectsSpec(), motionScheme.defaultSpatialSpec(), motionScheme.defaultEffectsSpec()))
                     }
                 }
             }

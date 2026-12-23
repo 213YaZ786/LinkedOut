@@ -170,6 +170,7 @@ internal fun SearchContent(
                 value = typed,
                 onValueChange = onQueryChange,
                 placeholder = placeholder,
+                onCard = false,
                 // The Clear icon grows in and out with the field's end, so the field does not jump at the first letter.
                 // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedVisibilitySamples.kt#AnimatedVisibilityWithBooleanVisibleParamNoReceiver
                 // not ported: AnimatedVisibilityWithBooleanVisibleParamNoReceiver (the sample's clickable Box toggling `visible`, its corner radius transition; the icon shows by the typed text)
@@ -207,6 +208,7 @@ internal fun SearchContent(
             )
         }
     ) { padding ->
+        val motion = MaterialTheme.motionScheme
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -228,7 +230,7 @@ internal fun SearchContent(
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(32.dp).animateItem()
+                        modifier = Modifier.fillMaxWidth().padding(32.dp).animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())
                     )
                 }
             }
@@ -249,7 +251,7 @@ internal fun SearchContent(
                         },
                         onRemoveItemClick = onRemoveItemClick,
                         // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
-                        modifier = Modifier.animateItem()
+                        modifier = Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())
                     )
                 }
             }
@@ -275,7 +277,7 @@ internal fun SearchContent(
                     onOpenMedia = { index -> viewing = post to index },
                     marks = typed,
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
-                    modifier = Modifier.animateItem()
+                    modifier = Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())
                 )
             }
         }

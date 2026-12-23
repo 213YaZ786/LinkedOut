@@ -282,6 +282,7 @@ private fun Head(
                         // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
                         val tint by animateColorAsState(
                             if (kept) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                             label = "savedTint"
                         )
                         Icon(LinkedOutIcons.Bookmark, contentDescription = if (kept) "Saved" else "Save", tint = tint)

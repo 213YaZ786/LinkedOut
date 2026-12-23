@@ -118,7 +118,7 @@ fun ConnectionScreen(onBack: () -> Unit, throttle: HostThrottle = koinInject()) 
                         contentState,
                         transitionSpec = {
                             (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec()))
-                                .using(SizeTransform(clip = false))
+                                .using(SizeTransform(clip = false, sizeAnimationSpec = { _, _ -> motionScheme.defaultSpatialSpec() }))
                         }
                     ) {
                         Text(text = it, style = MaterialTheme.typography.bodyMedium)

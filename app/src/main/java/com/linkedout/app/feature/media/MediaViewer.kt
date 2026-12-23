@@ -306,9 +306,11 @@ private fun VideoPage(item: MediaItem, saved: MediaSource, active: Boolean) {
             modifier = Modifier.align(Alignment.Center),
             // The fades on the theme's default effects spring, the shrink on its default spatial spring (Suite U19).
             // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
+            // The scale at Menu.kt's ClosedScaleTarget:
+            // https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#DropdownMenuContent
             enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
             exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec(), targetScale = 0.9f)
+                scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec(), targetScale = 0.8f)
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

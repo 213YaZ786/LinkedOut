@@ -1,0 +1,7 @@
+New
+Cards let the wallpaper's colour through, as in our other apps.
+Fixes
+Animations follow Android's own motion.
+No blank strip at the top while scrolling a post.
+A chosen tile is clearly filled, whatever the phone's colours.
+The search fields and the New folder button keep their shape.

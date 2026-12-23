@@ -255,15 +255,16 @@ private fun LinkedOutNavHost(navController: NavHostController) {
             startDestination = Routes.MAIN,
             modifier = Modifier.fillMaxSize(),
             // Opening scales up from slightly small, going back scales down: the shape of the platform's back, so a
-            // screen dismissed by the gesture keeps moving the way it started.
+            // screen dismissed by the gesture keeps moving the way it started. The scale is MaterialFadeThrough's start scale:
+            // https://raw.githubusercontent.com/material-components/material-components-android/master/lib/java/com/google/android/material/transition/MaterialFadeThrough.java#MaterialFadeThrough
             enterTransition = {
-                scaleIn(initialScale = 0.94f, animationSpec = motionScheme.defaultSpatialSpec()) +
+                scaleIn(initialScale = 0.92f, animationSpec = motionScheme.defaultSpatialSpec()) +
                     fadeIn(animationSpec = motionScheme.defaultEffectsSpec())
             },
             exitTransition = { fadeOut(animationSpec = motionScheme.defaultEffectsSpec()) },
             popEnterTransition = { fadeIn(animationSpec = motionScheme.defaultEffectsSpec()) },
             popExitTransition = {
-                scaleOut(targetScale = 0.94f, animationSpec = motionScheme.defaultSpatialSpec()) +
+                scaleOut(targetScale = 0.92f, animationSpec = motionScheme.defaultSpatialSpec()) +
                     fadeOut(animationSpec = motionScheme.defaultEffectsSpec())
             }
         ) {

@@ -13,6 +13,8 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -78,6 +80,10 @@ import com.linkedout.app.ui.component.TopActionSize
 import com.linkedout.app.ui.component.rememberDialogNameState
 import com.linkedout.app.ui.component.rememberGroupLabelSize
 import com.linkedout.app.ui.component.rememberHaptics
+import com.linkedout.app.ui.glass.LocalGlass
+import com.linkedout.app.ui.glass.LocalGlassBackdrop
+import com.linkedout.app.ui.glass.glassSource
+import com.linkedout.app.ui.glass.rememberGlassBackdrop
 import com.linkedout.app.ui.icon.LinkedOutIcons
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -200,11 +206,19 @@ internal fun FoldersContent(
     val navigationBottom = navigationBarBottom()
     // The extended button's measured height (200 % text makes it taller): the room left under the last folder follows it.
     var buttonHeight by remember { mutableStateOf(with(density) { TopActionSize.roundToPx() }) }
+    // In glass, the list is recorded as it scrolls, for the button over it to bend it, as a profile's page does. The
+    // recording is given to the button alone: a pane inside the list on the list's own backdrop crashes (point 5).
+    // https://raw.githubusercontent.com/213YaZ786/LinkedOut/main/app/src/main/java/com/linkedout/app/feature/feed/FeedScreen.kt#FeedScreen
+    // not ported: FeedScreen (the profile is its own file, only its recorded list is taken)
+    val look = LocalGlass.current
+    val listBackdrop = rememberGlassBackdrop()
     Box(Modifier.fillMaxSize()) {
         val listState = rememberLazyListState()
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (look != null) Modifier.glassSource(listBackdrop, look) else Modifier),
             contentPadding = PaddingValues(
                 start = PageGutter + LocalReadableInset.current,
                 end = PageGutter + LocalReadableInset.current,
@@ -235,18 +249,20 @@ internal fun FoldersContent(
                 )
             }
         }
-        MovableAction(
-            extended = true,
-            onHeight = { buttonHeight = it },
-            icon = LinkedOutIcons.Add,
-            label = "New folder",
-            snapFraction = snapFraction,
-            onSnapFraction = onSnapFraction,
-            onClick = onCreate,
-            // Never moved, it starts at the bottom centre (the bottom edge's middle on the snap ring), within both thumbs' reach.
-            // The bottom centre serves both hands, so Left-handed leaves it there (point 81); a saved place still wins.
-            startFraction = 2.5f
-        )
+        CompositionLocalProvider(LocalGlassBackdrop provides listBackdrop.takeIf { look != null }) {
+            MovableAction(
+                extended = true,
+                onHeight = { buttonHeight = it },
+                icon = LinkedOutIcons.Add,
+                label = "New folder",
+                snapFraction = snapFraction,
+                onSnapFraction = onSnapFraction,
+                onClick = onCreate,
+                // Never moved, it starts at the bottom centre (the bottom edge's middle on the snap ring), within both thumbs' reach.
+                // The bottom centre serves both hands, so Left-handed leaves it there (point 81); a saved place still wins.
+                startFraction = 2.5f
+            )
+        }
     }
 }
 
@@ -332,7 +348,7 @@ private fun FolderBody(
                         targetState = counted,
                         transitionSpec = {
                             (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec()))
-                                .using(SizeTransform(clip = false))
+                                .using(SizeTransform(clip = false, sizeAnimationSpec = { _, _ -> motionScheme.defaultSpatialSpec() }))
                         },
                         label = "folderCount"
                     ) { label ->
@@ -351,7 +367,11 @@ private fun FolderBody(
             }
 
             // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedVisibilitySamples.kt#AnimatedVisibilityWithBooleanVisibleParamNoReceiver
-            AnimatedVisibility(visible = open) {
+            AnimatedVisibility(
+                visible = open,
+                enter = expandVertically(motionScheme.defaultSpatialSpec()) + fadeIn(motionScheme.defaultEffectsSpec()),
+                exit = shrinkVertically(motionScheme.defaultSpatialSpec()) + fadeOut(motionScheme.defaultEffectsSpec())
+            ) {
                 Column(Modifier.padding(bottom = 8.dp)) {
                     if (rows.isEmpty()) {
                         Text(
@@ -405,7 +425,7 @@ private fun FolderBody(
                                     targetState = here,
                                     transitionSpec = {
                                         (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec()))
-                                            .using(SizeTransform(clip = false))
+                                            .using(SizeTransform(clip = false, sizeAnimationSpec = { _, _ -> motionScheme.defaultSpatialSpec() }))
                                     },
                                     label = "filedHere"
                                 ) { isHere ->

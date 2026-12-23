@@ -262,6 +262,7 @@ fun FeedScreen(
         keyOf = { it.id },
         paused = viewing != null
     )
+    val motion = MaterialTheme.motionScheme
     // In glass, the list is recorded as it scrolls, for the way back to the
     // top to bend it as Home's does.
     val look = LocalGlass.current
@@ -344,7 +345,7 @@ fun FeedScreen(
                 if (state.loading && feed == null) {
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                     item(key = "loading") {
-                        Box(Modifier.fillMaxWidth().padding(48.dp).animateItem(), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxWidth().padding(48.dp).animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()), contentAlignment = Alignment.Center) {
                             LoadingMark(size = 72.dp)
                         }
                     }
@@ -356,7 +357,7 @@ fun FeedScreen(
                             // Centred in the room under the header when no post is under it, one gutter (the readable inset).
                             // https://github.com/213YaZ786/Frontr/blob/main/app/src/main/java/com/frontr/app/feature/feed/FeedScreen.kt#FeedScreen
                             modifier = (if (shown.isEmpty()) Modifier.fillParentMaxHeight(0.5f) else Modifier)
-                                .padding(horizontal = LocalReadableInset.current).animateItem(),
+                                .padding(horizontal = LocalReadableInset.current).animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()),
                             error = it,
                             onRetry = viewModel::refresh
                         )
@@ -377,7 +378,7 @@ fun FeedScreen(
                             EmptyZone(
                                 title = "No posts yet",
                                 message = "LinkedIn shows none to guests",
-                                modifier = Modifier.fillParentMaxHeight(0.5f).padding(horizontal = LocalReadableInset.current).animateItem()
+                                modifier = Modifier.fillParentMaxHeight(0.5f).padding(horizontal = LocalReadableInset.current).animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())
                             )
                         }
                     }
@@ -398,7 +399,7 @@ fun FeedScreen(
                     }
                     if (mutedWord != null && post.id !in revealed) {
                         // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
-                        Box(Modifier.padding(horizontal = LocalReadableInset.current).animateItem()) {
+                        Box(Modifier.padding(horizontal = LocalReadableInset.current).animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())) {
                             FoldedPost(mutedWord, onShow = { revealed = revealed + post.id })
                         }
                         return@items
@@ -415,7 +416,7 @@ fun FeedScreen(
                         onOpenMedia = { index -> viewing = post.media to index },
                         // Posts arrive and merge while the list is on screen: a card slides into its row, as MTGA's.
                         // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
-                        modifier = Modifier.padding(horizontal = LocalReadableInset.current).animateItem()
+                        modifier = Modifier.padding(horizontal = LocalReadableInset.current).animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec())
                     )
                 }
 
@@ -430,7 +431,6 @@ fun FeedScreen(
                     // not ported: foo, bar, baz (the sample's own demo functions)
                     // The fades read the theme's expressive effects springs (Suite U19, 2026-12-03), as Frontr's FeedScreen.
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
-                    val motionScheme = MaterialTheme.motionScheme
                     val footer = when {
                         state.loadingMore -> FeedFooter.Loading
                         state.canLoadMore -> if (state.pagingFailed) FeedFooter.Retry else FeedFooter.More
@@ -439,14 +439,14 @@ fun FeedScreen(
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/src/commonMain/kotlin/androidx/compose/animation/AnimationModifier.kt#animateContentSize
                     Box(
-                        modifier = Modifier.animateItem().fillMaxWidth().padding(horizontal = LocalReadableInset.current).animateContentSize().padding(24.dp),
+                        modifier = Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()).fillMaxWidth().padding(horizontal = LocalReadableInset.current).animateContentSize(motion.defaultSpatialSpec()).padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
                         AnimatedContent(
                             targetState = footer,
                             transitionSpec = {
-                                (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec()))
+                                (fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()))
                                     .using(SizeTransform(clip = false) { _, _ -> snap() })
                             },
                             label = "feedFooter"
@@ -969,7 +969,7 @@ internal fun FollowButton(following: Boolean, onClick: () -> Unit) {
                 targetState = following,
                 transitionSpec = {
                     (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec()))
-                        .using(SizeTransform(clip = false))
+                        .using(SizeTransform(clip = false, sizeAnimationSpec = { _, _ -> motionScheme.defaultSpatialSpec() }))
                 },
                 label = "followLabel"
             ) { isFollowing ->
