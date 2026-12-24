@@ -67,15 +67,6 @@ fun DebugLogScreen(onBack: () -> Unit) {
     val haptics = rememberHaptics()
     val snackbar = remember { SnackbarHostState() }
     val stamp = remember { SimpleDateFormat("HH:mm:ss", Locale.US) }
-    // Newest first, each with its key: counted from the oldest, so a new entry never renames the ones before it.
-    val keyed = remember(entries) {
-        val seen = HashMap<RequestLog.Entry, Int>()
-        entries.map { entry ->
-            val rank = (seen[entry] ?: 0) + 1
-            seen[entry] = rank
-            "${entry.atMillis}-${entry.kind}-${entry.url.hashCode()}-${entry.outcome.hashCode()}-$rank" to entry
-        }.asReversed()
-    }
 
     // "Activity log" bare and pinned in FloatingFrame's top, the page scrolling under it and fading out, as LinkedOut's
     // SearchScreen.kt:139-144, from Frontr's
@@ -163,7 +154,7 @@ fun DebugLogScreen(onBack: () -> Unit) {
             }
 
             // The last page line, the empty line and each entry fade in and out through animateItem, the entries with a
-            // stable key (the entry has no id of its own: its time, kind and text, and its rank among identical ones).
+            // stable key, the entry's own id.
             // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/samples/src/main/java/androidx/compose/foundation/samples/LazyDslSamples.kt#AnimateItemSample
             // not ported: AnimateItemSample (its "Add new item" and "Shuffle" Buttons, the list of strings and Column, the rows here are the log's entries and a request adds them)
             lastBody?.let { body ->
@@ -180,7 +171,7 @@ fun DebugLogScreen(onBack: () -> Unit) {
 
             run {
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyItemScope.kt#animateItem
-                    items(keyed, key = { it.first }) { (_, entry) ->
+                    items(entries.asReversed(), key = { it.id }) { entry ->
                         ZoneSurface(
                             modifier = Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.defaultEffectsSpec()).fillMaxWidth(),
                             shape = MaterialTheme.shapes.large,

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * An in memory record of every request LinkedOut makes and what came back.
@@ -26,7 +27,16 @@ class RequestLog {
         val bodyBytes: Int? = null,
         val durationMillis: Long? = null,
         val outcome: String,
-        val detail: String? = null
+        val detail: String? = null,
+        /**
+         * Its own id, the next number, as https://raw.githubusercontent.com/ChuckerTeam/chucker/main/library/src/main/kotlin/com/chuckerteam/chucker/internal/data/entity/HttpTransaction.kt#HttpTransaction
+         * not ported: Status, setRequestHeaders, setGraphQlOperationName, getParsedRequestHeaders, getParsedResponseHeaders,
+         * getRequestHeadersString, setResponseHeaders, getResponseHeadersString, toHttpHeaderList, formatBody, spanBody,
+         * formatBytes, getFormattedRequestBody, getSpannedRequestBody, getFormattedResponseBody, getSpannedResponseBody,
+         * populateUrl, getFormattedUrl, getFormattedPath, getRequestTotalSize, getResponseTotalSize, getHarResponseBodySize,
+         * hasTheSameContent, copyForUpdate (platform: no Room database, no HTTP headers or bodies kept here)
+         */
+        val id: Long = nextId.incrementAndGet()
     )
 
     /** SESSION is the guest cookie warm up, which is not a read of a page. */
@@ -114,6 +124,7 @@ class RequestLog {
     }
 
     private companion object {
+        val nextId = AtomicLong()
         const val CAPACITY = 300
     }
 }
