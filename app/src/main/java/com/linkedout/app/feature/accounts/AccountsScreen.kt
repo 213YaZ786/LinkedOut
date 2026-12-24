@@ -10,7 +10,6 @@ import com.linkedout.app.ui.component.statusBarTop
 import com.linkedout.app.ui.component.EmptyZone
 import com.linkedout.app.ui.component.PageGutter
 import com.linkedout.app.ui.component.BoldButton
-import com.linkedout.app.ui.theme.zone
 import androidx.compose.foundation.layout.Box
 import com.linkedout.app.navigation.LocalReadableInset
 import android.content.ClipboardManager
@@ -69,7 +68,10 @@ import com.linkedout.app.ui.component.FolderSwitch
 import com.linkedout.app.ui.component.SearchCapsuleField
 import com.linkedout.app.ui.component.SelectableDropdownMenuItem
 import com.linkedout.app.ui.component.FolderDialog
-import com.linkedout.app.ui.component.Zone
+import com.linkedout.app.ui.component.CARD_END_GAP
+import com.linkedout.app.ui.component.ItemLeadingAvatarSize
+import com.linkedout.app.ui.component.ListCapsule
+import com.linkedout.app.ui.component.WholeText
 import com.linkedout.app.ui.component.HoldAction
 import com.linkedout.app.ui.component.HoldMenu
 import com.linkedout.app.ui.component.QuietButton
@@ -87,7 +89,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.geometry.Rect
@@ -483,10 +484,12 @@ fun AccountsScreen(
  * One followed account: the avatar, the name with its headline under it, and at the end the age of its last post
  * with the unread count under it. The folder label is gone, the chips under the field stand for it. A tap opens
  * the account, a long press the suite's HoldMenu (Open, File, Unfollow), the zone drawn twice and the menu opened
- * as the post card does, no swipe because the tabs swipe sideways. This card as it was, then the post card's
- * zone and menu:
+ * as the post card does, no swipe because the tabs swipe sideways. This card as it was, the post card's zone and
+ * menu, then the kit's ListCapsule, Dialer's Recents card:
  * https://github.com/213YaZ786/LinkedOut/blob/main/app/src/main/java/com/linkedout/app/feature/accounts/AccountsScreen.kt#AccountCard
  * https://github.com/213YaZ786/LinkedOut/blob/main/app/src/main/java/com/linkedout/app/ui/component/PostCard.kt#L146-L159
+ * https://raw.githubusercontent.com/213YaZ786/Dialer/main/app/src/main/java/com/yaz/dialer/feature/recents/RecentsScreen.kt#CallLine
+ * not ported: callBack, CallButton (platform: Dialer's calling classes are in no other app)
  */
 @Composable
 internal fun AccountCard(
@@ -503,36 +506,15 @@ internal fun AccountCard(
     var menuOpen by remember { mutableStateOf(false) }
     // The zone's place in its window, which HoldMenu lifts the copy from.
     var bounds by remember { mutableStateOf(Rect.Zero) }
-    val zone: @Composable (Modifier, Modifier) -> Unit = { outer, clicks ->
-        Zone(
-            color = MaterialTheme.colorScheme.zone,
-            modifier = outer.fillMaxWidth()
-        ) {
-            Row(
-                modifier = clicks.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Avatar(url = row.avatarUrl, name = row.name ?: row.handle, size = 44.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        row.name ?: row.handle,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    // The headline when a page gave one, else where the account lives on LinkedIn.
-                    val line = row.headline ?: row.name?.let { "${row.kind.segment}/${row.handle}" }
-                    if (line != null) {
-                        Text(
-                            line,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
+    // The lifted copy takes no tap: its clicks are null.
+    val zone: @Composable (Modifier, (() -> Unit)?, (() -> Unit)?) -> Unit = { outer, onTap, onLongClick ->
+        ListCapsule(
+            modifier = outer.fillMaxWidth(),
+            onClick = onTap,
+            onLongClick = onLongClick,
+            face = { Avatar(url = row.avatarUrl, name = row.name ?: row.handle, size = ItemLeadingAvatarSize) },
+            // Information, no button: it stays after the words for a left hand too.
+            mark = {
                 // The age and the number change through AnimatedContent (fade through), the badge fades and scales in
                 // and out; its 4 dp gap lives inside it so a row without a badge keeps its age where it was.
                 // https://github.com/androidx/androidx/blob/androidx-main/compose/animation/animation/samples/src/main/java/androidx/compose/animation/samples/AnimatedContentSamples.kt#SimpleAnimatedContentSample
@@ -543,7 +525,7 @@ internal fun AccountCard(
                 // not ported: ContentState (the sample's enum; the targets are the age string and the count)
                 // not ported: SimpleAnimatedContentSample (the sample itself; its AnimatedContent call is used above)
                 // not ported: AnimatedVisibilityWithBooleanVisibleParamNoReceiver (the sample's clickable Box and corner radius; the badge shows by row.unread)
-                Column(horizontalAlignment = Alignment.End) {
+                Column(Modifier.padding(start = CARD_END_GAP), horizontalAlignment = Alignment.End) {
                     // The swap's specs are the scheme's tokens (fadeThrough below).
                     // https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MotionScheme.kt#MotionScheme
                     AnimatedContent(
@@ -594,6 +576,21 @@ internal fun AccountCard(
                     }
                 }
             }
+        ) {
+            // The name whole on the lines it needs, as CallLine's.
+            WholeText(row.name ?: row.handle, style = MaterialTheme.typography.titleMedium)
+            // The headline when a page gave one, else where the account lives on LinkedIn.
+            val line = row.headline ?: row.name?.let { "${row.kind.segment}/${row.handle}" }
+            if (line != null) {
+                Text(
+                    line,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // Three: a short line needs them at 200 % text.
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
     Box(modifier) {
@@ -601,10 +598,8 @@ internal fun AccountCard(
             Modifier
                 .onGloballyPositioned { bounds = it.boundsInWindow() }
                 .graphicsLayer { alpha = if (menuOpen) 0f else 1f },
-            Modifier.combinedClickable(
-                onClick = { haptics.tick(); onClick() },
-                onLongClick = { haptics.firm(); menuOpen = true }
-            )
+            { haptics.tick(); onClick() },
+            { haptics.firm(); menuOpen = true }
         )
         if (menuOpen) {
             HoldMenu(
@@ -615,7 +610,7 @@ internal fun AccountCard(
                     HoldAction(LinkedOutIcons.Delete, "Unfollow", danger = true, run = onUnfollow)
                 ),
                 onDismiss = { menuOpen = false }
-            ) { zone(Modifier, Modifier) }
+            ) { zone(Modifier, null, null) }
         }
     }
 }
@@ -633,41 +628,30 @@ private fun <S> fadeThrough(): AnimatedContentTransitionScope<S>.() -> ContentTr
     }
 }
 
+// The profile typed and not followed yet, on the same capsule in the accent; its zone gives the texts their colour.
+// https://raw.githubusercontent.com/213YaZ786/Dialer/main/app/src/main/java/com/yaz/dialer/feature/recents/RecentsScreen.kt#CallLine
+// not ported: callBack, CallButton (platform: Dialer's calling classes are in no other app)
 @Composable
-private fun CandidateCard(
+internal fun CandidateCard(
     handle: String,
     kind: AccountKind,
     onOpen: () -> Unit,
     onFollow: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Zone(
-        onClick = onOpen,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = modifier.fillMaxWidth()
+    val haptics = rememberHaptics()
+    ListCapsule(
+        modifier = modifier.fillMaxWidth(),
+        accent = true,
+        onClick = { haptics.tick(); onOpen() },
+        face = { Avatar(url = null, name = handle, size = ItemLeadingAvatarSize) },
+        end = { BoldButton(onClick = onFollow, filled = true) { Text("Follow") } }
     ) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Avatar(url = null, name = handle, size = 44.dp)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    handle,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    "linkedin.com/${kind.segment}/$handle",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
-            BoldButton(onClick = onFollow, filled = true) { Text("Follow") }
-        }
+        WholeText(handle, style = MaterialTheme.typography.titleMedium)
+        Text(
+            "linkedin.com/${kind.segment}/$handle",
+            style = MaterialTheme.typography.bodyMedium
+        )
     }
 }
 

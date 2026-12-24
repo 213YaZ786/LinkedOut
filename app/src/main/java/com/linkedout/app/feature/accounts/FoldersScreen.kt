@@ -234,7 +234,7 @@ internal fun FoldersContent(
                     Modifier.fillMaxWidth().padding(top = statusTop + 16.dp, bottom = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) { BarTitle("Folders") }
+                    CompositionLocalProvider(LocalContentColor provides (LocalGlass.current?.headingTint ?: MaterialTheme.colorScheme.primary)) { BarTitle("Folders") }
                 }
             }
             items(folders, key = { it }) { name ->
@@ -393,7 +393,10 @@ private fun FolderBody(
                             // ends, and a pill's half height radius clipped the avatar at its top left corner.
                             shape = ShapeDefaults.Large,
                             color = Color.Transparent,
-                            contentColor = MaterialTheme.colorScheme.primary
+                            // The ink read over the halos, on the clear card too.
+                            // https://raw.githubusercontent.com/213YaZ786/Contacts/main/app/src/main/java/com/yaz/contacts/ui/glass/Glass.kt#glassLookOf
+                            // not ported: glassLookOf (in app/src/main/java/com/linkedout/app/ui/glass/Glass.kt#glassLookOf)
+                            contentColor = LocalGlass.current?.headingTint ?: MaterialTheme.colorScheme.primary
                         ) {
                             Row(
                                 modifier = Modifier
@@ -444,7 +447,7 @@ private fun FolderBody(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             BoldButton(onClick = onRename) { Text("Rename") }
-                            BoldButton(onClick = onDelete) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                            BoldButton(onClick = onDelete) { Text("Delete", color = LocalGlass.current?.errorTint ?: MaterialTheme.colorScheme.error) }
                         }
                     }
                 }

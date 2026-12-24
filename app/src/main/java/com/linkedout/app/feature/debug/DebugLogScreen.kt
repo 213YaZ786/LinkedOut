@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.linkedout.app.core.debug.LogExporter
 import com.linkedout.app.core.debug.RequestLog
+import com.linkedout.app.ui.glass.LocalGlass
 import com.linkedout.app.ui.icon.LinkedOutIcons
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -149,7 +150,7 @@ fun DebugLogScreen(onBack: () -> Unit) {
                 }
 
                 // The bar's Clear, last in the row and in the error colour: it empties the log at once.
-                BoldButton(onClick = log::clear) { Text("Clear", color = MaterialTheme.colorScheme.error) }
+                BoldButton(onClick = log::clear) { Text("Clear", color = LocalGlass.current?.errorTint ?: MaterialTheme.colorScheme.error) }
             }
             }
 

@@ -64,6 +64,7 @@ import com.linkedout.app.ui.component.PageGutter
 import com.linkedout.app.ui.component.BoldButton
 import com.linkedout.app.ui.component.BoldIconButton
 import com.linkedout.app.ui.component.QuietButton
+import com.linkedout.app.ui.glass.LocalGlass
 import com.linkedout.app.ui.icon.LinkedOutIcons
 import org.koin.androidx.compose.koinViewModel
 
@@ -200,10 +201,11 @@ internal fun SavedMediaContent(
                 item(key = "deleteAll", span = { GridItemSpan(maxLineSpan) }, contentType = "deleteAll") {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         BoldButton(onClick = { confirmAll = true }) {
-                            Icon(LinkedOutIcons.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                            val errorTint = LocalGlass.current?.errorTint ?: MaterialTheme.colorScheme.error
+                            Icon(LinkedOutIcons.Delete, contentDescription = null, tint = errorTint)
                             Text(
                                 "Delete all",
-                                color = MaterialTheme.colorScheme.error,
+                                color = errorTint,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(start = 8.dp)
                             )
@@ -229,7 +231,7 @@ internal fun SavedMediaContent(
                             Text(
                                 pluralStringResource(R.plurals.saved_files, files, files),
                                 style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = LocalGlass.current?.headingTint ?: MaterialTheme.colorScheme.primary,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -330,7 +332,8 @@ private fun PostBar(bar: SavedPostBar, onOpen: () -> Unit, onDelete: () -> Unit,
         QuietButton(onClick = onOpen) {
             Text(
                 "${bar.files} file${if (bar.files == 1) "" else "s"}" +
-                    if (bar.appBytes > 0) ", " + Formatter.formatShortFileSize(context, bar.appBytes) else ""
+                    if (bar.appBytes > 0) ", " + Formatter.formatShortFileSize(context, bar.appBytes) else "",
+                color = LocalGlass.current?.headingTint ?: MaterialTheme.colorScheme.primary
             )
         }
         BoldIconButton(onClick = onDelete) {

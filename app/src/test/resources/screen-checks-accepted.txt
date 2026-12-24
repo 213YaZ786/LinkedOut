@@ -1,5 +1,8 @@
 # Findings of the common picture check accepted here, one line each: rule | picture prefix | element prefix | reason
 gutter | * | Banner | a profile's banner runs edge to edge, as on LinkedIn
+ground | profile_header | no text, no role | the banner runs edge to edge, as on LinkedIn
+ground | followers_plural | no text, no role | the same header, its banner edge to edge
+ground | glass_video | no text, no role | the video's page is black, not the app's ground
 cut | * | @ | a post's author line stays on one line, as Bluesky's PostMeta (point 72)
 cut | post_card_arabic_quote | الوكالة المغربية لعلوم الفضاء والأبحاث الفلكية | a post's author line stays on one line, as Bluesky's PostMeta (point 72)
 cut | profile_header_linkedout | Marie-Hélène Dupont-Lefebvre de la Roche-Saint-Aubin | a post's author line stays on one line, as Bluesky's PostMeta (point 72)

@@ -85,6 +85,7 @@ import com.linkedout.app.ui.component.InnerZoneShape
 import com.linkedout.app.ui.component.PageGutter
 import com.linkedout.app.ui.component.compactCount
 import com.linkedout.app.ui.component.contextLine
+import com.linkedout.app.ui.glass.LocalGlass
 import com.linkedout.app.ui.icon.LinkedOutIcons
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -388,12 +389,15 @@ private fun ConversationView(
     }
 }
 
+// On the bare ground: the ink read over the halos.
+// https://raw.githubusercontent.com/213YaZ786/Contacts/main/app/src/main/java/com/yaz/contacts/ui/glass/Glass.kt#glassLookOf
+// not ported: glassLookOf (in app/src/main/java/com/linkedout/app/ui/glass/Glass.kt#glassLookOf)
 @Composable
 private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
+        color = LocalGlass.current?.headingTint ?: MaterialTheme.colorScheme.primary,
         modifier = modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
     )
 }
