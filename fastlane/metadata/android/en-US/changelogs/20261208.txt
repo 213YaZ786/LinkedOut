@@ -1,0 +1,4 @@
+New
+The background and the account cards are those of our other apps.
+Fixes
+The activity log no longer closes the app.
